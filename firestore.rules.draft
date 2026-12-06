@@ -1,0 +1,47 @@
+rules_version = '2';
+// ============================================================
+// DRAFT — مسودة فقط، غير منشورة على Firebase.
+// لم تُطبق على أي مشروع. تطبيقها قرار صاحب المشروع بعد
+// مراجعتها في Firebase Console (Firestore > Rules).
+// ============================================================
+// ملاحظة عن نموذج المزامنة الحالي في index.html:
+// - الدخول مجهول (Anonymous Auth).
+// - كل مستخدم عنده كود مزامنة (6 حروف) بيستخدمه كاسم مستند
+//   في مجموعة tasbeeh، والبيانات: tot, day, db, ach, dev, upd.
+// - مستند _global فيه العداد المشترك t (بيتزود بـ increment).
+// القواعد دي بتقيد الوصول لمستخدمين مسجلين (حتى لو مجهولين)،
+// وبتحط حدود حجم على الحقول، لكنها ما تقدرش تثبت إن صاحب
+// الكود هو نفسه صاحبه — الكود نفسه هو السر. لو عايز حماية
+// أقوى: اربط المستند بـ request.auth.uid بدل الكود.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // مستندات المزامنة: tasbeeh/{code}
+    match /tasbeeh/{code} {
+      // قراءة وكتابة للمستخدمين المسجلين فقط (الدخول المجهول يكفي)
+      allow read, write: if request.auth != null
+        && code.size() >= 4 && code.size() <= 12
+        && code.matches('[A-Z0-9_]+')
+        && (request.resource == null || (
+              request.resource.data.keys().hasOnly(['tot','day','db','ach','dev','upd'])
+              && (!('tot' in request.resource.data) || (request.resource.data.tot is number && request.resource.data.tot >= 0 && request.resource.data.tot <= 100000000))
+              && (!('upd' in request.resource.data) || request.resource.data.upd is number)
+           ));
+    }
+
+    // العداد المشترك: tasbeeh/_global — قراءة للمسجلين،
+    // والكتابة مقيدة بحقل t الرقمي بس (التطبيق بيستخدم increment).
+    match /tasbeeh/_global {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+        && request.resource.data.keys().hasOnly(['t'])
+        && request.resource.data.t is number
+        && request.resource.data.t >= 0;
+    }
+
+    // أي حاجة تانية: ممنوعة
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
