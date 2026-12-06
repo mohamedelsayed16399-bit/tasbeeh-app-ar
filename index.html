@@ -391,17 +391,30 @@ const ACH=[
  {id:'pp',icon:'🕌',t:'بعد الصلاة',ok:()=>pk('prayer')>0}
 ];
 function blank(){return {st:{},pack:'custom',tot:0,day:{},vib:true,snd:true,auto:false,goal:0,packDone:{},ach:[]}}
+const isObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+function fixD(){
+ if(!isObj(D.st))D.st={};
+ for(const k in D.st){const p=D.st[k];if(!isObj(p)||!Array.isArray(p.z)||!p.z.length||!p.z.every(z=>isObj(z)&&typeof z.n==='string')){delete D.st[k];continue}
+  if(!isObj(p.c))p.c={};if(!isObj(p.r))p.r={};if(typeof p.i!=='number'||p.i<0||p.i>=p.z.length)p.i=0}
+ if(!D.st.custom)D.st.custom={z:DEFZ.map(x=>({...x})),c:{},r:{},i:0};
+ D.vib=D.vib!==false;D.snd=D.snd!==false;D.auto=!!D.auto;
+ if(typeof D.goal!=='number'||!(D.goal>=0))D.goal=0;
+ if(!isObj(D.day))D.day={};for(const k in D.day)if(typeof D.day[k]!=='number')delete D.day[k];
+ if(!isObj(D.packDone))D.packDone={};
+ if(!Array.isArray(D.ach))D.ach=[];else D.ach=D.ach.filter(a=>typeof a==='string');
+ if(typeof D.tot!=='number'||!(D.tot>=0))D.tot=0;
+ if(!D.pack||!PACKS[D.pack])D.pack='custom';
+ if(!Array.isArray(D.rem))D.rem=[];else D.rem=D.rem.filter(r=>isObj(r));
+ if(!isObj(D.remF))D.remF={};
+ if(D.ch&&(!isObj(D.ch)||typeof D.ch.g!=='number'))delete D.ch;
+ D.rem.forEach(r=>{if(!r.snd)r.snd='ikhlas';if(!r.nid)r.nid=1000+Math.floor(Math.random()*2000000000)});
+}
 let D=null;
 try{D=JSON.parse(localStorage.getItem('tasbeeh7')||'null')}catch(e){}
+if(!isObj(D))D=null;
 if(!D){try{const o=JSON.parse(localStorage.getItem('tasbeeh6')||'null');if(o&&o.z){D={st:{custom:{z:o.z,c:o.c||{},r:o.r||{},i:o.i||0}},pack:'custom',tot:o.tot||0,day:o.day||{},vib:o.vib!==false,snd:o.snd!==false,auto:!!o.auto,goal:o.goal||0,packDone:{},ach:[]}}}catch(e){}}
-if(!D)D=blank();
-if(!D.st)D.st={};
-if(!D.st.custom||!D.st.custom.z||!D.st.custom.z.length)D.st.custom={z:DEFZ.map(x=>({...x})),c:{},r:{},i:0};
-if(D.vib===undefined)D.vib=true;if(D.snd===undefined)D.snd=true;if(D.auto===undefined)D.auto=false;
-if(!D.goal)D.goal=0;if(!D.day)D.day={};if(!D.packDone)D.packDone={};if(!D.ach)D.ach=[];if(!D.tot)D.tot=0;
-if(!D.pack||!PACKS[D.pack])D.pack='custom';
-if(!D.rem)D.rem=[];if(!D.remF)D.remF={};
-D.rem.forEach(r=>{if(!r.snd)r.snd='ikhlas';if(!r.nid)r.nid=1000+Math.floor(Math.random()*2000000000)});
+if(!isObj(D))D=blank();
+fixD();
 const SOUNDS=[
  {id:'ikhlas',nm:'🎙 سورة الإخلاص (المنشاوي)',f:'ikhlas.mp3'},
  {id:'salawat',nm:'🎙 الصلاة على النبي ﷺ',f:'salawat.mp3'},
@@ -588,7 +601,7 @@ $('qsv').onclick=()=>{D.qs=$('qs').value||'';D.qe=$('qe').value||'';sv();natSync
 $('kao').onclick=async()=>{D.kao=!D.kao;sv();$('kao').textContent='إبقاء الشاشة شغالة: '+(D.kao?'تشغيل':'إيقاف');try{if(NAT&&window.Capacitor.Plugins.TasbeehNative)await window.Capacitor.Plugins.TasbeehNative.keepAwake({on:D.kao});else if('wakeLock' in navigator){if(D.kao)window._wl=await navigator.wakeLock.request('screen');else if(window._wl)window._wl.release()}}catch(e){}};
 $('bke').onclick=async()=>{const j=JSON.stringify(D);$('bkpt').value=j;try{const f=new File([j],'tasbeeh-backup-'+today()+'.json',{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'نسخة المسبحة'});return}}catch(e){}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([j],{type:'application/json'}));a.download='tasbeeh-backup-'+today()+'.json';a.click()}catch(e){}toast('النسخة ظاهرة في المربع — انسخها واحفظها 📋')};
-$('bki').onclick=()=>{try{const j=JSON.parse($('bkpt').value);if(!j||!j.st)throw 0;D=j;sv();applyTheme();applyFS();markCS();R();toast('اتستوردت النسخة ✅')}catch(e){toast('النص ده مش نسخة صحيحة ⚠️')}};
+$('bki').onclick=()=>{try{const j=JSON.parse($('bkpt').value);if(!j||!j.st)throw 0;D=j;fixD();sv();applyTheme();applyFS();markCS();R();toast('اتستوردت النسخة ✅')}catch(e){toast('النص ده مش نسخة صحيحة ⚠️')}};
 $('chc').onclick=async()=>{const n=($('chn').value||'').trim()||'تحدي التسبيح',g=parseInt($('chg').value);if(!(g>0)){toast('اكتب هدف التحدي الأول');return}
  D.ch={n:n,g:g,c:0,on:true,me:true};sv();renderCH();
  const link=location.origin+location.pathname+'#ch='+btoa(unescape(encodeURIComponent(JSON.stringify({n:n,g:g}))));
