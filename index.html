@@ -925,7 +925,7 @@ if(document.readyState!=='loading') setTimeout(boot,0); else document.addEventLi
   if(navigator.share){navigator.share({title:t,text:x,url:u}).catch(function(){});}
   else{window.open('https://wa.me/?text='+encodeURIComponent(x+' '+u),'_blank');}
  });
- if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
 })();
 </script>
 </body></html>
