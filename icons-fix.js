@@ -166,11 +166,7 @@ if(!window.__emojiFixDone){window.__emojiFixDone=1;
     while ((n = w.nextNode())) list.push(n);
     list.forEach(fixNode);
   }
-  var CSS2 = ".ch{flex:0 0 auto !important;white-space:nowrap !important}"
-    + "div:has(> .ch){overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}"
-    + "div:has(> .ch)::-webkit-scrollbar{display:none}";
   function boot() {
-    var st2 = document.createElement("style"); st2.textContent = CSS2; document.head.appendChild(st2);
     var st = document.createElement('style');
     st.textContent = CSS;
     document.head.appendChild(st);
