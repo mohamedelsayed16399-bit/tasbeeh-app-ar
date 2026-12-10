@@ -1,5 +1,5 @@
 // INJECT=false يوقف حقن icons-fix.js من غير ما تشيل الـSW
-const INJECT = true;
+const INJECT = false;
 const CACHE = 'tasbeeh-app-ar-v21';
 const PREFIX = 'tasbeeh-app-ar-';
 const LEGACY = ['v20-tasbeeh-app-ar'];
