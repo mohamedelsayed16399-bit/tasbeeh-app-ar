@@ -1,3 +1,5 @@
+// INJECT=false يوقف حقن icons-fix.js من غير ما تشيل الـSW
+const INJECT = true;
 const CACHE = 'tasbeeh-app-ar-v21';
 const PREFIX = 'tasbeeh-app-ar-';
 const LEGACY = ['v20-tasbeeh-app-ar'];
@@ -17,6 +19,7 @@ function injectHtml(res) {
   });
 }
 self.addEventListener('fetch', e => {
+  if (!INJECT) return;
   const r = e.request;
   if (r.method !== 'GET' || new URL(r.url).origin !== self.location.origin) return;
   e.respondWith(fetch(r).then(res => {
