@@ -7,7 +7,7 @@ const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png',
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); });
 self.addEventListener('activate', e => { caches.open(CACHE).then(c => c.addAll(CORE)).catch(() => {}); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(isOwnCache).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
-const EMOJI_SNIP = "<script src=\"./icons-fix.js\"></script>";
+const EMOJI_SNIP = "<script src=\"./icons-fix.js?v=3\"></script>";
 function injectHtml(res) {
   const ct = res.headers.get('content-type') || '';
   if (!(res.type === 'basic' || res.type === 'default') && res.status !== 200) return res;
