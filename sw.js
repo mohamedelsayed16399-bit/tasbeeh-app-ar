@@ -9,7 +9,7 @@ const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png',
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); });
 self.addEventListener('activate', e => { caches.open(CACHE).then(c => c.addAll(CORE)).catch(() => {}); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(isOwnCache).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
-const EMOJI_SNIP = "<script src=\"./icons-fix.js?v=3\"></script>";
+const EMOJI_SNIP = "<script src=\"./icons-fix.js?v=4\"></script>";
 function injectHtml(res) {
   const ct = res.headers.get('content-type') || '';
   if (!(res.type === 'basic' || res.type === 'default') && res.status !== 200) return res;
@@ -22,7 +22,8 @@ self.addEventListener('fetch', e => {
   if (!INJECT) return;
   const r = e.request;
   if (r.method !== 'GET' || new URL(r.url).origin !== self.location.origin) return;
-  e.respondWith(fetch(r).then(res => {
+  const fresh = r.url.indexOf("icons-fix.js") !== -1 ? fetch(new Request(r, {cache: "reload"})) : fetch(r);
+  e.respondWith(fresh.then(res => {
     const ct = res.headers.get('content-type') || '';
     const isHtml = r.mode === 'navigate' || ct.indexOf('text/html') === 0;
     if (!isHtml) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)); return res; }
