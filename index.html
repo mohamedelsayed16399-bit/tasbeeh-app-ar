@@ -139,8 +139,19 @@ body.light .count{text-shadow:0 2px 10px #a96a2c33}
 .name-card{background:var(--card);border:1px solid var(--line);border-radius:16px 16px 16px 5px;padding:13px}
 .name-card b{font-size:21px;color:var(--gold2)}
 .name-card p{margin:5px 0 0;color:var(--mut);font-size:13.5px;line-height:1.7}
-.compass{width:min(76vw,300px);aspect-ratio:1;margin:16px auto;position:relative}
-.compass svg{width:100%;height:100%}
+.qibla-hero{position:relative;text-align:center;padding:14px 10px 14px;margin:6px 0 14px;border:1.5px solid #c98a4b66;border-radius:150px 150px 26px 26px;overflow:hidden;background:radial-gradient(90% 62% at 50% 30%,#1d6a4d 0%,#0d3a2c 52%,#06231c 100%);box-shadow:0 18px 44px #0009,inset 0 0 60px #c98a4b22}
+body.light .qibla-hero{background:radial-gradient(90% 62% at 50% 30%,#2e8b6e 0%,#14532d 55%,#0d3a2c 100%)}
+.qibla-hero::before{content:"";position:absolute;inset:10px;border:1px solid #e6b57e33;border-radius:140px 140px 20px 20px;pointer-events:none}
+.qibla-hero.aligned{box-shadow:0 18px 44px #0009,0 0 34px #57c98a66,inset 0 0 60px #57c98a33;border-color:#57c98a}
+.qibla-title{font-family:"Noto Naskh Arabic","Traditional Arabic","Amiri",serif;font-size:24px;color:#f2ead8;font-weight:700}
+.qibla-hero .compass-top{color:#ffd9a0}
+.qibla-city{color:#cfe0cb;font-size:13px;margin-top:2px}
+.compass{width:min(74vw,292px);aspect-ratio:1;margin:8px auto 2px;position:relative;filter:drop-shadow(0 10px 26px #000a)}
+.compass svg{width:100%;height:100%;display:block}
+.qibla-deg{font-family:Georgia,"Traditional Arabic",serif;font-size:48px;font-weight:900;line-height:1;color:#e6b57e;text-shadow:0 0 22px #c98a4b88,0 3px 10px #0009;direction:ltr}
+.qibla-deg small{font-size:22px;color:#cfe0cb;font-weight:700}
+.qibla-remain{display:inline-block;margin-top:9px;background:#06231cd9;border:1.5px solid #c98a4b;border-radius:999px;padding:8px 18px;color:#f2ead8;font-weight:800;font-size:15px;min-height:42px}
+.qibla-hero.aligned .qibla-remain{border-color:#57c98a;color:#b7f4cf}
 nav.bottom{position:fixed;bottom:0;right:0;left:0;background:var(--nav);backdrop-filter:blur(10px);border-top:1.5px solid var(--gold);z-index:50}
 nav.bottom .in{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 nav.bottom button{background:none;border:0;color:var(--mut);font-family:inherit;font-size:12.5px;padding:7px 2px;border-radius:12px;cursor:pointer;min-height:54px}
@@ -515,8 +526,14 @@ body.mushaf-open nav.bottom{display:none}
 <!-- القبلة -->
 <section class="view" id="v-qibla">
   <h2 class="sec">اتجاه القبلة</h2><p class="sub" id="qiblaInfo"></p>
-  <div class="compass-top">▼ أعلى الشاشة</div>
-  <div class="compass" dir="ltr"><svg id="compassSvg" viewBox="0 0 300 300"></svg></div>
+  <div class="qibla-hero" id="qiblaHero">
+    <div class="qibla-title">بوصلة القبلة</div>
+    <div class="qibla-city" id="qiblaCity"></div>
+    <div class="compass-top">▼ أعلى الشاشة</div>
+    <div class="compass" dir="ltr"><svg id="compassSvg" viewBox="0 0 340 340" role="img" aria-label="بوصلة اتجاه القبلة"></svg></div>
+    <div class="qibla-deg" id="qiblaDeg">—°</div>
+    <div><span class="qibla-remain" id="qiblaRemain">فعّل البوصلة لمعرفة الباقي</span></div>
+  </div>
   <div class="card"><p class="small" id="compassStatus"></p>
   <p class="small">للمعايرة: حرّك الموبايل في الهواء على شكل رقم ٨، وأبعده عن المعدن والمغناطيس والسماعات، وامسكه أفقيًا. إن لم تعمل البوصلة فالسهم ثابت بالنسبة للشاشة وأعلاها هو الشمال — وجّه أعلى الشاشة نحو الشمال الحقيقي ثم اتبع السهم الذهبي.</p></div>
   <div class="card">
@@ -1741,26 +1758,55 @@ function renderNames(){
 $("nameSearch").addEventListener("input",renderNames);
 
 /* ===== القبلة ===== */
-let compassHeading=null,compassLive=false,absoluteSeen=false;
+let compassHeading=null,compassDisplay=null,compassAnim=0,compassLive=false,absoluteSeen=false;
 function drawCompass(){
   const bearing=qiblaBearing(S.lat,S.lng);
-  const rot=compassHeading===null?0:-compassHeading;
-  let ticks="";
-  for(let i=0;i<72;i++){const a=i*5*Math.PI/180,big=i%18===0;
-    const r1=big?118:128;
-    ticks+=`<line x1="${150+r1*Math.sin(a)}" y1="${150-r1*Math.cos(a)}" x2="${150+138*Math.sin(a)}" y2="${150-138*Math.cos(a)}" stroke="#c98a4b${big?"":"66"}" stroke-width="${big?2.5:1}"/>`;}
-  const dirs=[["ش",0],["ق",90],["ج",180],["غ",270]].map(([t,a])=>{
-    const r=a*Math.PI/180;return `<text x="${150+102*Math.sin(r)}" y="${150-102*Math.cos(r)+7}" fill="#e6b57e" font-size="20" font-weight="bold" text-anchor="middle">${t}</text>`;}).join("");
-  $("compassSvg").innerHTML=`<circle cx="150" cy="150" r="144" fill="#0c2b23" stroke="#c98a4b" stroke-width="2"/>
-  <g transform="rotate(${rot} 150 150)">${ticks}${dirs}
-  <g transform="rotate(${bearing} 150 150)"><polygon points="150,28 160,150 150,134 140,150" fill="#c98a4b"/><circle cx="150" cy="46" r="9" fill="#221503" stroke="#e6b57e" stroke-width="2"/></g></g>
-  <polygon points="150,2 140,20 160,20" fill="#57c98a"/>
-  <circle cx="150" cy="150" r="12" fill="#c98a4b"/><circle cx="150" cy="150" r="5" fill="#221503"/>`;
-  $("qiblaInfo").textContent="اتجاه القبلة من "+S.city+": "+bearing.toFixed(1)+"° من الشمال باتجاه عقارب الساعة"+
-    (compassHeading===null?"":" — اتجاه أعلى هاتفك الآن "+Math.round(compassHeading)+"°، والباقي للقبلة "+Math.round(qiblaArrowRotation(bearing,compassHeading))+"° باتجاه عقارب الساعة");
+  const heading=compassDisplay===null?compassHeading:compassDisplay;
+  const rot=heading===null?0:-heading;
+  const remain=heading===null?null:qiblaArrowRotation(bearing,heading);
+  const aligned=remain!==null&&(remain<=5||remain>=355);
+  let ticks="",nums="";
+  for(let i=0;i<72;i++){const a=i*5*Math.PI/180,big=i%6===0,mid=i%3===0;
+    const r1=big?128:(mid?136:142);
+    ticks+=`<line x1="${(170+r1*Math.sin(a)).toFixed(1)}" y1="${(170-r1*Math.cos(a)).toFixed(1)}" x2="${(170+150*Math.sin(a)).toFixed(1)}" y2="${(170-150*Math.cos(a)).toFixed(1)}" stroke="${big?"#e6b57e":"#c98a4b88"}" stroke-width="${big?2.6:1.2}" stroke-linecap="round"/>`;
+    if(big){const d=i*5;nums+=`<text x="${(170+114*Math.sin(a)).toFixed(1)}" y="${(170-114*Math.cos(a)+4).toFixed(1)}" fill="#cfe0cb" font-size="11" font-family="Georgia,serif" text-anchor="middle">${d}</text>`;}}
+  const dirs=[["N","ش",0],["E","ق",90],["S","ج",180],["W","غ",270]].map(([t,ar,a])=>{
+    const r=a*Math.PI/180;
+    return `<text x="${(170+92*Math.sin(r)).toFixed(1)}" y="${(170-92*Math.cos(r)+8).toFixed(1)}" fill="${a===0?"#ffd9a0":"#e6b57e"}" font-size="25" font-weight="bold" font-family="Georgia,serif" text-anchor="middle">${t}</text>`
+      +`<text x="${(170+72*Math.sin(r)).toFixed(1)}" y="${(170-72*Math.cos(r)+5).toFixed(1)}" fill="#a9bda6" font-size="13" font-weight="bold" text-anchor="middle">${ar}</text>`;}).join("");
+  const inter=[45,135,225,315].map(a=>{const r=a*Math.PI/180,x=170+92*Math.sin(r),y=170-92*Math.cos(r);
+    return `<rect x="${(x-4).toFixed(1)}" y="${(y-4).toFixed(1)}" width="8" height="8" transform="rotate(45 ${x.toFixed(1)} ${y.toFixed(1)})" fill="none" stroke="#c98a4b" stroke-width="1.6"/>`;}).join("");
+  let star="";for(let i=0;i<16;i++){const a=i*Math.PI/8,r=i%2?34:58;
+    star+=(i?"L":"M")+(170+r*Math.sin(a)).toFixed(1)+" "+(170-r*Math.cos(a)).toFixed(1);}
+  $("compassSvg").innerHTML=`<defs>
+    <radialGradient id="qDisc" cx="50%" cy="38%" r="72%"><stop offset="0%" stop-color="#175c43"/><stop offset="62%" stop-color="#0c2b23"/><stop offset="100%" stop-color="#04150f"/></radialGradient>
+    <linearGradient id="qNeedle" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffd9a0"/><stop offset="55%" stop-color="#c98a4b"/><stop offset="100%" stop-color="#8a5a24"/></linearGradient>
+    <filter id="qGlow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <circle cx="170" cy="170" r="162" fill="url(#qDisc)" stroke="#c98a4b" stroke-width="2.5"/>
+  <circle cx="170" cy="170" r="154" fill="none" stroke="#e6b57e55" stroke-width="1"/>
+  <circle cx="170" cy="170" r="104" fill="none" stroke="#c98a4b33" stroke-width="1"/>
+  <g transform="rotate(${rot.toFixed(2)} 170 170)">${ticks}${nums}${dirs}${inter}
+  <path d="${star}Z" fill="none" stroke="#c98a4b2e" stroke-width="1.6"/>
+  <g transform="rotate(${bearing.toFixed(2)} 170 170)" filter="url(#qGlow)">
+    <polygon points="170,34 183,170 170,152 157,170" fill="url(#qNeedle)"/>
+    <polygon points="170,306 179,170 170,186 161,170" fill="#2e8b6e" opacity=".85"/>
+    <circle cx="170" cy="52" r="19" fill="#06231c" stroke="${aligned?"#57c98a":"#e6b57e"}" stroke-width="2.4"/>
+    <g transform="translate(170 52) rotate(${(-bearing-rot).toFixed(2)})"><rect x="-10" y="-8" width="20" height="17" rx="2" fill="#141414" stroke="#e6b57e" stroke-width="1.2"/><rect x="-10" y="-4" width="20" height="4.5" fill="#c98a4b"/><rect x="3" y="1" width="4.5" height="8" fill="#e6b57e"/></g>
+  </g></g>
+  <polygon points="170,0 158,22 182,22" fill="${aligned?"#57c98a":"#2e8b6e"}" stroke="#e6b57e" stroke-width="1.4" filter="url(#qGlow)"/>
+  <circle cx="170" cy="170" r="15" fill="url(#qNeedle)" stroke="#06231c" stroke-width="2"/><circle cx="170" cy="170" r="6" fill="#06231c"/>`;
+  $("qiblaHero").classList.toggle("aligned",aligned);
+  $("qiblaCity").textContent="من "+S.city+" — اتجاه الكعبة المشرفة";
+  $("qiblaDeg").innerHTML=bearing.toFixed(1)+"° <small>من الشمال</small>";
+  $("qiblaRemain").textContent=remain===null?"فعّل البوصلة لمعرفة الباقي":
+    aligned?"✓ أنت مستقبل القبلة الآن":
+    remain<=180?"لفّ يمين "+Math.round(remain)+"° حتى تستقبل القبلة":"لفّ شمال "+Math.round(360-remain)+"° حتى تستقبل القبلة";
+  $("qiblaInfo").textContent="اتجاه القبلة من "+S.city+": "+bearing.toFixed(1)+"° من الشمال"+
+    (heading===null?"":" — هاتفك الآن "+Math.round(((heading%360)+360)%360)+"°");
   $("compassStatus").innerHTML=compassLive?
-    '<span class="status-ok">● البوصلة تعمل</span> — القرص يدور مع هاتفك، والمثلث الأخضر أعلى الشاشة هو اتجاهك. لفّ حتى يطابق السهم الذهبي 🕋 المثلث الأخضر فتكون مستقبلًا القبلة.':
-    '<span class="status-warn">● البوصلة غير مفعّلة</span> — السهم ثابت بالنسبة للشاشة وأعلاها = الشمال في هذا الوضع. اضغط «تفعيل البوصلة» أو وجّه أعلى الشاشة نحو الشمال الحقيقي ثم اتبع السهم الذهبي.';
+    '<span class="status-ok">● البوصلة تعمل</span> — القرص يدور مع هاتفك، والمثلث أعلى الشاشة هو اتجاهك. لفّ حتى يطابق سهم الكعبة المثلث فيتوهج أخضر وتكون مستقبلًا القبلة.':
+    '<span class="status-warn">● البوصلة غير مفعّلة</span> — السهم ثابت بالنسبة للشاشة وأعلاها = الشمال في هذا الوضع. اضغط «تفعيل البوصلة» أو وجّه أعلى الشاشة نحو الشمال الحقيقي ثم اتبع سهم الكعبة.';
 }
 function renderQibla(){$("latInp").value=S.lat;$("lngInp").value=S.lng;drawCompass();}
 $("qiblaCalc").onclick=()=>{
@@ -1797,7 +1843,16 @@ function onOrient(e){
   if(compassHeading===null)compassHeading=hd;
   else{let d=((hd-compassHeading+540)%360)-180;compassHeading=((compassHeading+d*0.35)%360+360)%360;}
   compassLive=true;
-  if($("v-qibla").classList.contains("active"))drawCompass();
+  if(compassDisplay===null)compassDisplay=compassHeading;
+  if($("v-qibla").classList.contains("active")&&!compassAnim){
+    const step=()=>{compassAnim=0;
+      if(!$("v-qibla").classList.contains("active"))return;
+      let d=((compassHeading-compassDisplay+540)%360)-180;
+      compassDisplay=((compassDisplay+d*0.16)%360+360)%360;
+      drawCompass();
+      if(Math.abs(d)>0.05)compassAnim=requestAnimationFrame(step);};
+    compassAnim=requestAnimationFrame(step);
+  }
 }
 
 /* ===== صفحات المحتوى ورسالة اليوم ===== */
