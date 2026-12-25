@@ -1,14 +1,14 @@
 {
- "name": "المسبحة",
- "short_name": "المسبحة",
- "description": "مسبحة إلكترونية بسيطة وسريعة بتحفظ عدّك وبتشتغل بدون نت. مجانية ومن غير إعلانات.",
+ "name": "مسبحة النور — قرآن وذكر وصلاة",
+ "short_name": "مسبحة النور",
+ "description": "مصحف وتفسير وأذكار وسبحة خرز ومواقيت صلاة وأذان بأصوات مؤذنين، يعمل بدون نت. مجاني ومن غير إعلانات.",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "lang": "ar",
  "dir": "rtl",
- "background_color": "#052e2b",
- "theme_color": "#052e2b",
+ "background_color": "#071f1a",
+ "theme_color": "#071f1a",
  "icons": [
   {
    "src": "icon-192.png",
