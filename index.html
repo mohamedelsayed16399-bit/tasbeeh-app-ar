@@ -346,6 +346,14 @@ body.mushaf-open nav.bottom{display:none}
 .page-sel{text-align:center;color:var(--mut);font-size:12.5px;margin-top:6px;min-height:18px}
 .page-tafsir{position:absolute;inset-inline:12px;bottom:12px;z-index:5;max-height:52%;overflow:auto;background:var(--card);border:1.8px solid var(--gold);border-radius:18px 18px 18px 6px;padding:14px;box-shadow:0 18px 42px #000a;line-height:2}
 .page-tafsir[hidden]{display:none}
+.tafsir-panel{max-height:52vh;overflow:auto;line-height:2}
+.tafsir-panel .tp-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.tafsir-books{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:8px 0;padding-bottom:5px;scrollbar-width:thin}
+.tafsir-books button{flex:0 0 auto;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 11px;font:inherit;font-size:13.5px;cursor:pointer;min-height:36px}
+.tafsir-books button.on{background:var(--gold);border-color:var(--gold);color:#1c1408;font-weight:700}
+.tafsir-panel .tp-ayah{font-family:"Noto Naskh Arabic","Traditional Arabic",serif;font-size:19px;text-align:center;margin:6px 0}
+.tafsir-panel .tp-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tafsir-panel .tp-state{padding:10px 0}
 @media (max-height:700px){.page-bismillah{font-size:23px}.surah-cartouche b{font-size:18px}.page-frame{padding-top:11px}}
 </style>
 </head>
@@ -453,7 +461,7 @@ body.mushaf-open nav.bottom{display:none}
     <div class="row" style="margin-bottom:8px">
       <button class="ghost" id="fontMinus">أ−</button>
       <button class="ghost" id="fontPlus">أ+</button>
-      <span class="small">اضغط أي آية لتحديدها، ثم علّم موضعك أو احفظها في المفضلة.</span>
+      <span class="small">اضغط أي آية فيفتح تفسيرها وتختار الكتاب، أو علّم موضعك واحفظها في المفضلة.</span>
     </div>
     <div class="card"><div class="bismillah" id="bismillah"></div><div class="mushaf" id="mushafBody"></div></div>
     <div class="reader-bar">
@@ -461,7 +469,7 @@ body.mushaf-open nav.bottom{display:none}
       <div class="row" style="margin-top:8px;flex-wrap:wrap">
         <button class="btn" id="markHere">🔖 علامة متابعة هنا</button>
         <button class="ghost" id="favAyah">☆ آية مفضلة</button>
-        <button class="ghost" id="tafsirBtn">📚 تفسير الآية (الميسر)</button>
+        <button class="ghost" id="tafsirBtn">📚 تفسير الآية — اختر الكتاب</button>
       </div>
       <div id="tafsirBox"></div>
       <div class="row" style="margin-top:8px;justify-content:space-between">
@@ -496,7 +504,7 @@ body.mushaf-open nav.bottom{display:none}
       <div class="page-actions">
         <button class="btn" id="pageMarkHere">🔖 علامة متابعة هنا</button>
         <button class="ghost" id="pageFavAyah">☆ آية مفضلة</button>
-        <button class="ghost" id="pageTafsirBtn">📚 تفسير الآية</button>
+        <button class="ghost" id="pageTafsirBtn">📚 تفسير الآية — اختر الكتاب</button>
       </div>
       <div class="page-sel" id="pageSelInfo">اسحب أو اضغط حافة الصفحة للتقليب، واضغط آية لتحديدها.</div>
     </div>
@@ -1172,6 +1180,7 @@ if(![0,5,10,15].includes(S.preAlertMin))S.preAlertMin=0;
 if(!["pages","ayahs"].includes(S.quranMode))S.quranMode="pages";
 if(!(S.quranPageFont>=22&&S.quranPageFont<=38))S.quranPageFont=26;
 if(S.quizBest&&!(S.quizBest.score>=0&&S.quizBest.total>0))S.quizBest=null;
+if(typeof S.tafsirBook!=="string"||!S.tafsirBook)S.tafsirBook="muyassar";
 function save(){try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){}}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -1516,7 +1525,7 @@ function readingPos(){
 }
 let curSurah=1,selAyah=null,curPage=0,curPages=[],curPagesKey="",wantPage=null;
 function openSurah(n,ayah,page){
-  curSurah=Math.min(114,Math.max(1,n));selAyah=ayah||null;
+  curSurah=Math.min(114,Math.max(1,n));selAyah=ayah||null;tafsirOpen=false;
   wantPage=(typeof page==="number"&&page>0)?page-1:null;
   curPagesKey="";show("surah");
   if(ayah&&S.quranMode==="ayahs")setTimeout(()=>{const el=document.getElementById("ayah-"+ayah);if(el)el.scrollIntoView({block:"center"});},60);
@@ -1572,15 +1581,15 @@ function ayahSpan(it,r){
 }
 function bindAyahTaps(root){
   root.querySelectorAll("[data-ayah]").forEach(el=>el.onclick=e=>{
-    e.stopPropagation();selAyah=+el.dataset.ayah;tafsirOpen=false;renderSurah();
-    if(S.quranMode==="ayahs"){const e2=document.getElementById("ayah-"+selAyah);if(e2)e2.scrollIntoView({block:"center"});}
+    e.stopPropagation();selAyah=+el.dataset.ayah;tafsirOpen=true;renderSurah();
+    if(S.quranMode==="ayahs"){const b=$("tafsirBox");if(b)b.scrollIntoView({block:"center"});}
   });
 }
 function updateSelUI(){
   const s=SURAHS[curSurah-1];
   const txt=selAyah?("المحددة: سورة "+s.name+" — الآية "+selAyah):"لم تحدد آية بعد — اضغط أي آية.";
   $("selInfo").textContent=txt;
-  $("pageSelInfo").textContent=selAyah?txt:"اسحب أو اضغط حافة الصفحة للتقليب، واضغط آية لتحديدها.";
+  $("pageSelInfo").textContent=selAyah?txt:"اسحب أو اضغط حافة الصفحة للتقليب، واضغط آية ليفتح تفسيرها.";
   const fav=selAyah&&S.favs["آية:"+curSurah+":"+selAyah]?"★ آية مفضلة":"☆ آية مفضلة";
   $("favAyah").textContent=fav;$("pageFavAyah").textContent=fav;
 }
@@ -1876,18 +1885,19 @@ function openTafsirLibrary(){
   +`<p class="small">الميسر كامل أوفلاين داخل التطبيق. باقي الكتب نصها الكامل يُجلب سورةً سورة من مصدره (Quran.com / AlQuran Cloud) عند الفتح ويُحفظ ما قرأته على جهازك؛ من غير نت تظهر حالة واضحة ولا واجهة فاضية. كتب كانت معروضة بنبذة فقط حُذفت.</p>`;
  document.querySelectorAll("[data-tbook]").forEach(el=>el.onclick=()=>openTafsirBook(el.dataset.tbook,1));
  show("page");}
-async function openTafsirBook(id,surah){
+async function openTafsirBook(id,surah,ayah){
  tbBook=TAFSIR_BOOKS.find(b=>b.id===id);tbSurah=Math.min(114,Math.max(1,surah||1));
  $("pageTitle").textContent=tbBook.title;$("pageSub").textContent=tbBook.author+" — "+tbBook.note;
  $("pageBody").innerHTML=`<div class="card">
   <label>السورة <select id="tbSurahSel" style="max-width:55vw">${SURAHS.map((x,i)=>`<option value="${i+1}"${i+1===tbSurah?" selected":""}>${i+1} — ${esc(x.name)}</option>`).join("")}</select></label>
-  <label>الآية <input id="tbAyahIn" type="number" min="1" value="1" style="width:80px"></label>
+  <label>الآية <input id="tbAyahIn" type="number" min="1" value="${ayah||1}" style="width:80px"></label>
   <button class="ghost" id="tbGoAyah">اذهب</button>
   <input id="tbSearch" type="search" placeholder="ابحث داخل هذه السورة في هذا الكتاب…" style="width:100%;margin-top:8px">
-  <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="ghost" id="tbPrev">→ السورة السابقة</button><button class="ghost" id="tbNext">السورة التالية ←</button><button class="ghost" id="tbBack">كل الكتب</button></div>
+  <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="ghost" id="tbPrev">→ السورة السابقة</button><button class="ghost" id="tbNext">السورة التالية ←</button><button class="ghost" id="tbBack">كل الكتب</button>${ayah?'<button class="btn" id="tbBackMushaf">📖 عودة للمصحف</button>':""}</div>
   <p class="small" id="tbState">جارٍ فتح سورة ${esc(SURAHS[tbSurah-1].name)}…</p></div><div id="tbBody"></div>`;
  show("page");
  $("tbBack").onclick=openTafsirLibrary;
+ const bm=$("tbBackMushaf");if(bm)bm.onclick=()=>{openSurah(tbSurah,ayah);tafsirOpen=true;renderSurah();};
  $("tbSurahSel").onchange=e=>openTafsirBook(id,+e.target.value);
  $("tbPrev").onclick=()=>openTafsirBook(id,tbSurah-1);
  $("tbNext").onclick=()=>openTafsirBook(id,tbSurah+1);
@@ -1901,7 +1911,9 @@ async function openTafsirBook(id,surah){
   $("tbBody").innerHTML=rows.map(x=>`<article class="card" id="tbA${x.ayah}"><b>الآية ${x.ayah}</b>
    <p class="ayah">${esc(QURAN_TEXT[tbSurah-1][x.ayah-1]||"")}</p>
    ${x.text.split(/\n{2,}/).map(p=>`<p style="line-height:2">${esc(p)}</p>`).join("")}</article>`).join("")||`<div class="empty">لا نتائج داخل هذه السورة.</div>`;};
- render("");$("tbSearch").oninput=e=>render(e.target.value.trim());}
+ render("");$("tbSearch").oninput=e=>render(e.target.value.trim());
+ if(ayah){const el=document.getElementById("tbA"+ayah)||[...document.querySelectorAll("#tbBody article")].filter(x=>+x.id.slice(3)<=ayah).pop();
+  if(el){el.style.outline="2px solid var(--gold)";setTimeout(()=>el.scrollIntoView({block:"start"}),60);}}}
 function openPage(key){
   if(key==="library"){openTafsirLibrary();return;}
   const p=PAGES[key];if(!p)return;
@@ -1921,24 +1933,80 @@ function openMessage(){
 }
 
 
-/* ===== التفسير الميسر من الآية ===== */
-let tafsirOpen=false;
+/* ===== تفسير الآية من المصحف: اختيار الكتاب ===== */
+let tafsirOpen=false,tafsirState=null,tafsirSeq=0;
+function tafsirBook(){return TAFSIR_BOOKS.find(b=>b.id===S.tafsirBook)||TAFSIR_BOOKS[0];}
+const tbaCache={};
+async function fetchAyahTafsir(book,surah,ayah){
+ if(book.src==="offline")return TAFSIR[surah-1][ayah-1];
+ const key=book.id+":"+surah+":"+ayah;
+ if(tbaCache[key])return tbaCache[key];
+ try{const c=localStorage.getItem("tba:"+key);if(c){tbaCache[key]=c;return c;}}catch(e){}
+ let text="";
+ const once=async()=>{if(book.api){const r=await fetch("https://api.quran.com/api/v4/tafsirs/"+book.api+"/by_ayah/"+surah+":"+ayah);
+   if(!r.ok)throw new Error(r.status);const j=await r.json();return tbStrip(j.tafsir&&j.tafsir.text);}
+  const r=await fetch("https://api.alquran.cloud/v1/ayah/"+surah+":"+ayah+"/"+book.cloud);
+  if(!r.ok)throw new Error(r.status);const j=await r.json();return (j.data&&j.data.text||"").trim();};
+ try{text=await once();}catch(e){await new Promise(r=>setTimeout(r,900));text=await once();}
+ if(!text)throw new Error("empty");
+ tbaCache[key]=text;try{localStorage.setItem("tba:"+key,text);}catch(e){}
+ return text;}
+function loadAyahTafsir(){
+ const book=tafsirBook(),surah=curSurah,ayah=selAyah,seq=++tafsirSeq;
+ if(book.src==="offline"){tafsirState={status:"ok",book:book.id,surah,ayah,text:TAFSIR[surah-1][ayah-1]};renderTafsirBox();return;}
+ tafsirState={status:"loading",book:book.id,surah,ayah};renderTafsirBox();
+ fetchAyahTafsir(book,surah,ayah).then(text=>{
+  if(seq!==tafsirSeq||!tafsirOpen||curSurah!==surah||selAyah!==ayah)return;
+  tafsirState={status:"ok",book:book.id,surah,ayah,text};renderTafsirBox();
+ }).catch(()=>{
+  if(seq!==tafsirSeq||!tafsirOpen||curSurah!==surah||selAyah!==ayah)return;
+  tafsirState={status:"error",book:book.id,surah,ayah};renderTafsirBox();});}
+function tafsirPanelHtml(){
+ const book=tafsirBook(),sName=SURAHS[curSurah-1].name;
+ const chips=TAFSIR_BOOKS.map(b=>`<button data-tpick="${b.id}" class="${b.id===book.id?"on":""}" aria-pressed="${b.id===book.id}">${esc(b.title.replace(/^التفسير /,"").replace(/^تفسير /,""))}${b.src==="offline"?" • أوفلاين":""}</button>`).join("");
+ let body="";
+ if(!tafsirState||tafsirState.book!==book.id||tafsirState.surah!==curSurah||tafsirState.ayah!==selAyah)
+  body=`<p class="tp-state">جارٍ جلب تفسير الآية من ${esc(book.title)}…</p>`;
+ else if(tafsirState.status==="loading")
+  body=`<p class="tp-state">⏳ جارٍ جلب تفسير الآية من ${esc(book.title)}…</p>`;
+ else if(tafsirState.status==="error")
+  body=`<p class="tp-state">⚠️ تعذر جلب التفسير من ${esc(book.title)} — غالبًا النت مقطوع أو المصدر لا يرد الآن. الميسر يشتغل أوفلاين فورًا من الخيارات فوق.</p>
+   <div class="tp-actions"><button class="btn" data-tretry="1">↻ إعادة المحاولة</button></div>`;
+ else body=tafsirState.text.split(/\n{2,}/).map(p=>`<p style="margin:8px 0">${esc(p)}</p>`).join("");
+ return `<div class="tafsir-panel">
+  <div class="tp-head"><b>📚 ${esc(book.title)} — سورة ${esc(sName)} (${selAyah})</b>
+  <button class="ghost" data-tclose="1">إغلاق ✕</button></div>
+  <p class="small" style="margin:4px 0">اختر كتاب التفسير:</p>
+  <div class="tafsir-books">${chips}</div>
+  <p class="tp-ayah">${esc(selAyah===1?stripBismillah(QURAN_TEXT[curSurah-1][0],curSurah):QURAN_TEXT[curSurah-1][selAyah-1])}</p>
+  ${body}
+  <p class="small">${esc(book.author)} — ${esc(book.note)}</p>
+  <div class="tp-actions">
+   <button class="btn" data-tfull="1">📖 افتح ${esc(book.title)} كاملًا عند هذه الآية</button>
+   <button class="ghost" data-tclose="1">عودة للقراءة</button>
+  </div></div>`;}
+function bindTafsirPanel(root){
+ if(!root)return;
+ root.querySelectorAll("[data-tpick]").forEach(b=>b.onclick=()=>{
+  S.tafsirBook=b.dataset.tpick;save();loadAyahTafsir();});
+ root.querySelectorAll("[data-tclose]").forEach(b=>b.onclick=()=>{tafsirOpen=false;tafsirSeq++;renderTafsirBox();});
+ root.querySelectorAll("[data-tretry]").forEach(b=>b.onclick=loadAyahTafsir);
+ root.querySelectorAll("[data-tfull]").forEach(b=>b.onclick=()=>openTafsirBook(tafsirBook().id,curSurah,selAyah));}
 function renderTafsirBox(){
-  const box=$("tafsirBox"),pbox=$("pageTafsirBox");
-  const html=(!tafsirOpen||!selAyah)?"":
-   `<b>📚 التفسير الميسر — سورة ${esc(SURAHS[curSurah-1].name)}، الآية ${selAyah}</b>
-    <p style="line-height:2;margin:8px 0">${esc(TAFSIR[curSurah-1][selAyah-1])}</p>
-    <p class="small">التفسير الميسر — نخبة من العلماء (مجمع الملك فهد لطباعة المصحف الشريف)، عبر واجهة AlQuran Cloud.</p>
-    ${S.quranMode==="pages"?'<button class="ghost" id="pageTafsirClose">إغلاق التفسير</button>':""}`;
-  if(box)box.innerHTML=html?`<div class="card" style="margin-top:10px">${html.replace(/<button class="ghost" id="pageTafsirClose">[\s\S]*?<\/button>/,"")}</div>`:"";
-  if(pbox){pbox.innerHTML=html;pbox.hidden=!html;
-    const c=$("pageTafsirClose");if(c)c.onclick=()=>{tafsirOpen=false;renderTafsirBox();};}
-}
+ const box=$("tafsirBox"),pbox=$("pageTafsirBox");
+ const open=tafsirOpen&&selAyah;
+ if(open){const book=tafsirBook();
+  if(!tafsirState||tafsirState.book!==book.id||tafsirState.surah!==curSurah||tafsirState.ayah!==selAyah){
+   /* أول فتح أو تغيّرت الآية/الكتاب: اجلب (الميسر فوري أوفلاين) دون حلقة إعادة */
+   const st={status:"loading",book:book.id,surah:curSurah,ayah:selAyah};tafsirState=st;
+   setTimeout(()=>{if(tafsirOpen&&tafsirState===st)loadAyahTafsir();},0);}}
+ const html=open?tafsirPanelHtml():"";
+ if(box){box.innerHTML=html?`<div class="card" style="margin-top:10px">${html}</div>`:"";bindTafsirPanel(box);}
+ if(pbox){pbox.innerHTML=html;pbox.hidden=!html;bindTafsirPanel(pbox);}}
 function toggleTafsir(){
-  if(!selAyah){alert("اضغط آية أولًا ثم افتح تفسيرها.");return;}
-  tafsirOpen=!tafsirOpen;renderTafsirBox();
-  if(tafsirOpen&&S.quranMode!=="pages")$("tafsirBox").scrollIntoView({block:"center"});
-}
+ if(!selAyah){alert("اضغط آية أولًا ثم افتح تفسيرها.");return;}
+ tafsirOpen=!tafsirOpen;if(tafsirOpen)loadAyahTafsir();else{tafsirSeq++;renderTafsirBox();}
+ if(tafsirOpen&&S.quranMode!=="pages")$("tafsirBox").scrollIntoView({block:"center"});}
 $("tafsirBtn").onclick=toggleTafsir;
 $("pageTafsirBtn").onclick=toggleTafsir;
 
@@ -2339,7 +2407,7 @@ function openHadith(n){$("hadithSearch").value="";show("hadith");
 function openName(n){$("nameSearch").value="";show("names");setTimeout(()=>flashEl($("name-"+n)),70);}
 function openDua(i){duaCat="الكل";$("duaSearch").value="";show("duas");setTimeout(()=>flashEl($("dua-"+i)),70);}
 function openDhikr(tab,i){adhkarTab=tab;show("adhkar");setTimeout(()=>flashEl($("adh-"+i)),70);}
-function openAyahTafsir(s,a){tafsirOpen=true;openSurah(s,a);
+function openAyahTafsir(s,a){openSurah(s,a);tafsirOpen=true;loadAyahTafsir();
   if(S.quranMode!=="pages")setTimeout(()=>{const b=$("tafsirBox");if(b)b.scrollIntoView({block:"center"});},140);}
 /* الورد اليومي المتكامل: تناوب حتمي بالتاريخ من بيانات التطبيق نفسها */
 function wirdToday(){
