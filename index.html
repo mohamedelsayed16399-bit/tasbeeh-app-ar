@@ -1117,18 +1117,7 @@ sunnah:{t:"السنن النبوية",s:"سنن يومية ثابتة عن ال�
 ["التسمية والأكل باليمين","يا غلام سمِّ الله، وكل بيمينك، وكل مما يليك."],
 ["إماطة الأذى عن الطريق","شعبة من شعب الإيمان وصدقة يومية لا تكلف شيئًا."],
 ["الصدقة اليومية","كل سلامى من الناس عليه صدقة كل يوم تطلع فيه الشمس: تعدل بين اثنين صدقة، والكلمة الطيبة صدقة."]]},
-library:{t:"المكتبة والتفسير",s:"كتب مقترحة للقراءة وأشهر التفاسير — قائمة تعريفية ترشدك، والمصحف والأربعون النووية كاملان داخل التطبيق.",items:[
-["رياض الصالحين — الإمام النووي","مجموعة أحاديث في الأخلاق والزهد والآداب، من أشهر كتب المسلمين."],
-["الأربعون النووية — الإمام النووي","اثنان وأربعون حديثًا في قواعد الدين، تجدها في قسم كلام رسولك."],
-["تفسير السعدي","تفسير مختصر واضح المعاني مناسب للمبتدئين."],
-["زاد المعاد — ابن القيم","هدي النبي ﷺ في عبادته ومعاملته وسيرته."],
-["حصن المسلم — سعيد القحطاني","أذكار وأدعية مختصرة من الكتاب والسنة."],
-["فقه السنة — سيد سابق","عرض مبسط لأحكام الفقه بأدلتها."],
-["تفسير ابن كثير","تفسير بالمأثور يعتمد على القرآن والسنة وأقوال السلف، من أشهر التفاسير وأوثقها."],
-["تفسير السعدي","مختصر واضح يركز على المعنى والهدايات، مناسب للقراءة اليومية والمبتدئين."],
-["تفسير الطبري — جامع البيان","إمام التفاسير بالمأثور بالأسانيد، مرجع الباحثين الأول."],
-["التفسير الميسر — مجمع الملك فهد","تفسير مختصر معاصر واضح العبارة، مناسب للقراءة السريعة مع المصحف."],
-["أيسر التفاسير — أبو بكر الجزائري","تفسير مبسط بأسلوب سهل مع فوائد عملية من الآيات."]]},
+library:{t:"كتب التفسير",s:"كل كتاب هنا يفتح نصه كاملًا للقراءة والبحث والتصفح بالسورة والآية — لا نبذات.",items:[]},
 learn:{t:"تعلّم الصلاة",s:"صفة صلاة النبي ﷺ خطوة بخطوة، مع الوضوء وأذكار الصلاة بنصوصها.",items:[
 ["الوضوء — خطواته","التسمية، غسل الكفين ثلاثًا، المضمضة والاستنشاق ثلاثًا، غسل الوجه ثلاثًا، غسل اليدين إلى المرفقين ثلاثًا، مسح الرأس والأذنين مرة، غسل الرجلين إلى الكعبين ثلاثًا. ثم قل: أشهد أن لا إله إلا الله وحده لا شريك له، وأشهد أن محمدًا عبده ورسوله."],
 ["دعاء الاستفتاح","سبحانك اللهم وبحمدك، وتبارك اسمك، وتعالى جدك، ولا إله غيرك."],
@@ -1261,7 +1250,7 @@ const TILES=[
 ["🕌","تعلّم الصلاة","صفة صلاة النبي ﷺ","c1","page:learn"],
 ["⚖️","الفتاوى","أحكام مشهورة مختصرة","c4","page:fatwa"],
 ["🌿","السنن النبوية","سنن يومية ثابتة","c8","page:sunnah"],
-["📚","المكتبة والتفسير","كتب مقترحة وأشهر التفاسير","c3","page:library"],
+["📚","كتب التفسير","اقرأ الكتاب كاملًا بالسورة والآية","c3","page:library"],
 ["🌅","القصص والسير","محطات من السيرة","c2","page:stories"],
 ["🕋","مناسك الحج والعمرة","ملخص المناسك","c4","page:manasik"],
 ["💬","رسالة اليوم","تتغير كل يوم","c7","message"],
@@ -1856,7 +1845,65 @@ function onOrient(e){
 }
 
 /* ===== صفحات المحتوى ورسالة اليوم ===== */
+/* ===== كتب التفسير: قارئ كامل ===== */
+const TAFSIR_BOOKS=[
+ {id:"muyassar",title:"التفسير الميسر",author:"نخبة من العلماء — مجمع الملك فهد",src:"offline",note:"كامل داخل التطبيق أوفلاين: ١١٤ سورة / ٦٢٣٦ آية"},
+ {id:"saadi",title:"تفسير السعدي",author:"عبد الرحمن بن ناصر السعدي",api:91,note:"النص الكامل يُجلب بالسورة من Quran.com عند الفتح"},
+ {id:"ibnkathir",title:"تفسير ابن كثير",author:"الحافظ ابن كثير",api:14,note:"النص الكامل يُجلب بالسورة من Quran.com عند الفتح"},
+ {id:"tabari",title:"تفسير الطبري — جامع البيان",author:"محمد بن جرير الطبري",api:15,note:"النص الكامل يُجلب بالسورة من Quran.com عند الفتح"},
+ {id:"jalalayn",title:"تفسير الجلالين",author:"المحلي والسيوطي",cloud:"ar.jalalayn",note:"النص الكامل يُجلب بالسورة من AlQuran Cloud عند الفتح"},
+ {id:"qurtubi",title:"تفسير القرطبي",author:"محمد بن أحمد القرطبي",api:90,note:"النص الكامل يُجلب بالسورة من Quran.com عند الفتح"},
+ {id:"baghawi",title:"تفسير البغوي",author:"الحسين بن مسعود البغوي",api:94,note:"النص الكامل يُجلب بالسورة من Quran.com عند الفتح"},
+ {id:"wasit",title:"التفسير الوسيط",author:"محمد سيد طنطاوي",api:93,note:"النص الكامل يُجلب بالسورة من Quran.com عند الفتح"}];
+let tbBook=null,tbSurah=1,tbData=null;const tbCache={};
+function tbStrip(html){const d=document.createElement("div");d.innerHTML=String(html||"").replace(/<\/p>/gi,"\n\n").replace(/<br\s*\/?>/gi,"\n");return d.textContent.trim();}
+async function tbLoad(book,surah){
+ const key=book.id+":"+surah;if(tbCache[key])return tbCache[key];
+ if(book.src==="offline"){const d=TAFSIR[surah-1].map((t,i)=>({ayah:i+1,text:t}));tbCache[key]=d;return d;}
+ try{const c=localStorage.getItem("tb:"+key);if(c){const d=JSON.parse(c);tbCache[key]=d;return d;}}catch(e){}
+ let d;
+ if(book.api){const r=await fetch("https://api.quran.com/api/v4/tafsirs/"+book.api+"/by_chapter/"+surah+"?per_page=300");if(!r.ok)throw new Error(r.status);
+  const j=await r.json();d=(j.tafsirs||[]).map(t=>({ayah:+String(t.verse_key).split(":")[1],text:tbStrip(t.text)})).filter(x=>x.text);}
+ else{const r=await fetch("https://api.alquran.cloud/v1/surah/"+surah+"/"+book.cloud);if(!r.ok)throw new Error(r.status);
+  const j=await r.json();d=j.data.ayahs.map(a=>({ayah:a.numberInSurah,text:a.text}));}
+ if(!d.length)throw new Error("empty");
+ tbCache[key]=d;try{localStorage.setItem("tb:"+key,JSON.stringify(d));}catch(e){}
+ return d;}
+function openTafsirLibrary(){
+ $("pageTitle").textContent="كتب التفسير";$("pageSub").textContent="كل كتاب يفتح نصه كاملًا — قراءة وبحث وتصفح بالسورة والآية، لا نبذات.";
+ $("pageBody").innerHTML=TAFSIR_BOOKS.map(b=>`<button class="card" style="width:100%;text-align:right;cursor:pointer" data-tbook="${b.id}">
+  <b style="font-size:19px">📚 ${esc(b.title)}</b><p class="small">${esc(b.author)}<br>${esc(b.note)}</p><b>افتح الكتاب كاملًا ←</b></button>`).join("")
+  +`<p class="small">الميسر كامل أوفلاين داخل التطبيق. باقي الكتب نصها الكامل يُجلب سورةً سورة من مصدره (Quran.com / AlQuran Cloud) عند الفتح ويُحفظ ما قرأته على جهازك؛ من غير نت تظهر حالة واضحة ولا واجهة فاضية. كتب كانت معروضة بنبذة فقط حُذفت.</p>`;
+ document.querySelectorAll("[data-tbook]").forEach(el=>el.onclick=()=>openTafsirBook(el.dataset.tbook,1));
+ show("page");}
+async function openTafsirBook(id,surah){
+ tbBook=TAFSIR_BOOKS.find(b=>b.id===id);tbSurah=Math.min(114,Math.max(1,surah||1));
+ $("pageTitle").textContent=tbBook.title;$("pageSub").textContent=tbBook.author+" — "+tbBook.note;
+ $("pageBody").innerHTML=`<div class="card">
+  <label>السورة <select id="tbSurahSel" style="max-width:55vw">${SURAHS.map((x,i)=>`<option value="${i+1}"${i+1===tbSurah?" selected":""}>${i+1} — ${esc(x.name)}</option>`).join("")}</select></label>
+  <label>الآية <input id="tbAyahIn" type="number" min="1" value="1" style="width:80px"></label>
+  <button class="ghost" id="tbGoAyah">اذهب</button>
+  <input id="tbSearch" type="search" placeholder="ابحث داخل هذه السورة في هذا الكتاب…" style="width:100%;margin-top:8px">
+  <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="ghost" id="tbPrev">→ السورة السابقة</button><button class="ghost" id="tbNext">السورة التالية ←</button><button class="ghost" id="tbBack">كل الكتب</button></div>
+  <p class="small" id="tbState">جارٍ فتح سورة ${esc(SURAHS[tbSurah-1].name)}…</p></div><div id="tbBody"></div>`;
+ show("page");
+ $("tbBack").onclick=openTafsirLibrary;
+ $("tbSurahSel").onchange=e=>openTafsirBook(id,+e.target.value);
+ $("tbPrev").onclick=()=>openTafsirBook(id,tbSurah-1);
+ $("tbNext").onclick=()=>openTafsirBook(id,tbSurah+1);
+ $("tbGoAyah").onclick=()=>{const a=+$("tbAyahIn").value||1;const el=document.getElementById("tbA"+a);if(el)el.scrollIntoView({block:"start"});else $("tbState").textContent="لا توجد آية بهذا الرقم في نص هذه السورة.";};
+ try{tbData=await tbLoad(tbBook,tbSurah);}catch(e){
+  $("tbState").textContent="تعذر جلب نص هذه السورة الآن — تحتاج نت أول مرة لفتحها من مصدرها، وما قرأته قبل كده محفوظ على جهازك. التفسير الميسر متاح أوفلاين كاملًا.";
+  $("tbBody").innerHTML=`<button class="btn" id="tbOffline">افتح التفسير الميسر أوفلاين</button>`;
+  $("tbOffline").onclick=()=>openTafsirBook("muyassar",tbSurah);return;}
+ const render=q=>{const rows=tbData.filter(x=>!q||x.text.includes(q)||(QURAN_TEXT[tbSurah-1][x.ayah-1]||"").includes(q));
+  $("tbState").textContent=`سورة ${SURAHS[tbSurah-1].name} — ${rows.length} موضعًا من ${tbData.length} في ${tbBook.title}`;
+  $("tbBody").innerHTML=rows.map(x=>`<article class="card" id="tbA${x.ayah}"><b>الآية ${x.ayah}</b>
+   <p class="ayah">${esc(QURAN_TEXT[tbSurah-1][x.ayah-1]||"")}</p>
+   ${x.text.split(/\n{2,}/).map(p=>`<p style="line-height:2">${esc(p)}</p>`).join("")}</article>`).join("")||`<div class="empty">لا نتائج داخل هذه السورة.</div>`;};
+ render("");$("tbSearch").oninput=e=>render(e.target.value.trim());}
 function openPage(key){
+  if(key==="library"){openTafsirLibrary();return;}
   const p=PAGES[key];if(!p)return;
   $("pageTitle").textContent=p.t;$("pageSub").textContent=p.s;
   $("pageBody").innerHTML=p.items.map(([t,b])=>`<details class="card"><summary>${esc(t)}</summary><p>${esc(b)}</p></details>`).join("");
