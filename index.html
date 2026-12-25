@@ -327,6 +327,7 @@ body.light .seg button.on0{background:#17352b1f}
     <div class="goal-line" id="goalLabel"></div>
     <div class="chips scrollrow" id="goalChips"></div>
     <div class="tasbeeh-actions">
+      <button class="ghost" id="undoBtn">↩ تراجع</button>
       <button class="ghost" id="resetBtn">↺ تصفير</button>
       <button class="ghost" id="customDhikrBtn">✎ ذكر مخصص</button>
       <button class="ghost" id="soundBtn">🔇 صوت العدّ</button>
@@ -335,6 +336,8 @@ body.light .seg button.on0{background:#17352b1f}
       <div class="stat"><b id="statToday">0</b><span>مجموع اليوم</span></div>
       <div class="stat"><b id="statRounds">0</b><span>دورات مكتملة</span></div>
       <div class="stat"><b id="statDays">0</b><span>أيام نشطة</span></div>
+      <div class="stat"><b id="statDhikrToday">0</b><span>هذا الذكر اليوم</span></div>
+      <div class="stat"><b id="statDhikrAll">0</b><span>إجمالي هذا الذكر</span></div>
     </div>
     <div class="card" style="text-align:right"><b>آخر ٧ أيام</b><div id="weekStats" class="small"></div></div>
   </div>
@@ -517,6 +520,9 @@ body.light .seg button.on0{background:#17352b1f}
 </section>
 
 <section class="view" id="v-settings">
+  <div class="card" id="installCard" hidden><b>📲 تثبيت التطبيق</b>
+  <p class="small">ثبّت «مسبحة النور» على شاشتك الرئيسية ليفتح كتطبيق ويعمل بدون نت.</p>
+  <button class="btn" id="installBtn" style="width:100%">ثبّت التطبيق</button></div>
   <h2 class="sec">الموقع ومواقيت الصلاة</h2><p class="sub">الحساب فلكي محلي بالطريقة المصرية (الفجر ١٩٫٥° والعشاء ١٧٫٥°)، تقريبي وقد يختلف دقائق عن تقويم جهتك.</p>
   <div class="card">
     <label class="lb">مدن جاهزة</label>
@@ -1005,9 +1011,9 @@ let S;
 try{S=JSON.parse(localStorage.getItem(LS))||{};}catch(e){S={};}
 S=Object.assign({theme:"dark",lat:30.0444,lng:31.2357,city:"القاهرة",
  dhikr:"سبحان الله",customDhikr:"",goal:33,count:0,rounds:0,total:0,days:{},
- adhkar:{},hadithRead:{},favs:{},reading:null,tasks:{},fontSize:24,khatma:null,memorized:{},sound:false,notify:false,notifyLog:{},muezzin:"def",adhanLog:{},adhanPrayers:{fajr:true,dhuhr:true,asr:true,maghrib:true,isha:true},prayerLog:{},wirdLog:{},preAlertMin:0,preAlertLog:{},quizBest:null},S);
+ adhkar:{},hadithRead:{},favs:{},reading:null,tasks:{},fontSize:24,khatma:null,memorized:{},sound:false,notify:false,notifyLog:{},muezzin:"def",adhanLog:{},adhanPrayers:{fajr:true,dhuhr:true,asr:true,maghrib:true,isha:true},prayerLog:{},wirdLog:{},preAlertMin:0,preAlertLog:{},quizBest:null,dhikrStats:{},quizSeen:{},dmImported:false},S);
 /* ترحيل آمن: حقول جديدة داخل نفس المفتاح، وأي قيمة تالفة ترجع لافتراضيها دون مساس بالقديم */
-for(const k of["prayerLog","wirdLog","preAlertLog","adhkar","tasks","days","favs","hadithRead","notifyLog","adhanLog","memorized"])
+for(const k of["prayerLog","wirdLog","preAlertLog","adhkar","tasks","days","favs","hadithRead","notifyLog","adhanLog","memorized","dhikrStats","quizSeen"])
   if(!S[k]||typeof S[k]!=="object"||Array.isArray(S[k]))S[k]={};
 if(![0,5,10,15].includes(S.preAlertMin))S.preAlertMin=0;
 if(S.quizBest&&!(S.quizBest.score>=0&&S.quizBest.total>0))S.quizBest=null;
@@ -1016,6 +1022,34 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function todayKey(){return dayKey(new Date());}
 function todayCount(){return S.days[todayKey()]||0;}
+
+/* دمج «يومي المسلم»: ترحيل حفظه القديم مرة واحدة (نفس نطاق github.io) */
+(function importDailyMuslim(){
+  if(S.dmImported)return; S.dmImported=true;
+  try{
+    const dmT=JSON.parse(localStorage.getItem("dm.tasbeeh.v1")||"null");
+    const nameMap={subhan:"سبحان الله",hamd:"الحمد لله",akbar:"الله أكبر",tahleel:"لا إله إلا الله",istighfar:"أستغفر الله",hawqala:"لا حول ولا قوة إلا بالله",salat:"اللهم صلِّ على محمد"};
+    if(dmT&&dmT.items){
+      for(const id in dmT.items){
+        const it=dmT.items[id]||{}; const name=id==="free"?(dmT.free||"ذكر حر"):nameMap[id];
+        if(!name)continue;
+        const st=S.dhikrStats[name]=S.dhikrStats[name]||{count:0,goal:it.target||33,today:0,day:"",all:0};
+        st.all+=(+it.all||0);
+        if(it.day===todayKey()){st.today+=(+it.today||0);st.day=it.day;S.days[todayKey()]=(S.days[todayKey()]||0)+(+it.today||0);}
+        S.total+=(+it.all||0);
+        if(id==="free"&&dmT.free&&!S.customDhikr)S.customDhikr=dmT.free;
+      }
+    }
+    const dmP=JSON.parse(localStorage.getItem("dm.prayer.v1")||"null");
+    if(dmP){
+      if(dmP.mode==="geo"&&dmP.geo&&isFinite(dmP.geo.lat)&&isFinite(dmP.geo.lon)){S.lat=+dmP.geo.lat;S.lng=+dmP.geo.lon;S.city="موقعك الحالي";}
+      else if(dmP.city){const c=CITIES.find(x=>x[0]===({cairo:"القاهرة",giza:"الجيزة",alexandria:"الإسكندرية",mansoura:"المنصورة",tanta:"طنطا",asyut:"أسيوط",luxor:"الأقصر",aswan:"أسوان",makkah:"مكة المكرمة",madinah:"المدينة المنورة"})[dmP.city]);if(c){S.city=c[0];S.lat=c[1];S.lng=c[2];}}
+      if(dmP.notify)S.notify=true;
+    }
+  }catch(e){}
+  save();
+})();
+
 
 /* ===== التنقل ===== */
 const NAVVIEWS=["home","quran","tasbeeh","adhkar","tasks"];
@@ -1117,7 +1151,10 @@ function renderHome(){
 setInterval(()=>{if($("v-home").classList.contains("active"))renderHome();},60000);
 
 /* ===== المسبحة ===== */
-const DHIKRS=["سبحان الله","الحمد لله","الله أكبر","لا إله إلا الله","أستغفر الله","اللهم صلِّ على محمد"];
+const DHIKRS=["سبحان الله","الحمد لله","الله أكبر","لا إله إلا الله","أستغفر الله","لا حول ولا قوة إلا بالله","اللهم صلِّ على محمد"];
+function dhikrStat(name){const st=S.dhikrStats[name]=S.dhikrStats[name]||{count:0,goal:33,today:0,day:"",all:0};if(st.day!==todayKey()){st.day=todayKey();st.today=0;}return st;}
+function stashDhikr(){const st=dhikrStat(S.dhikr);st.count=S.count;st.goal=S.goal;}
+function switchDhikr(name){stashDhikr();S.dhikr=name;const st=dhikrStat(name);S.count=st.count||0;S.goal=(st.goal===0||st.goal>0)?st.goal:33;beadAngle=null;save();renderTasbeeh();}
 let beadAngle=null,beadAnim=null; // زاوية الحلقة التراكمية: كل ضغطة خطوة واحدة، بلا قفزة عند اكتمال الدورة
 function drawBeads(){
   const cx=180,cy=180,R=148,N=33,STEP=360/N;
@@ -1196,18 +1233,19 @@ function drawBeads(){
 function renderTasbeeh(){renderSoundBtn();
   const all=DHIKRS.concat(S.customDhikr?[S.customDhikr]:[]);
   $("dhikrChips").innerHTML=all.map(d=>`<button class="chip${S.dhikr===d?" on":""}" data-d="${esc(d)}">${esc(d)}</button>`).join("");
-  document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{S.dhikr=b.dataset.d;S.count=0;save();renderTasbeeh();});
-  $("goalChips").innerHTML=[33,100,500,1000].map(g=>`<button class="chip${S.goal===g?" on":""}" data-g="${g}">هدف ${g}</button>`).join("")+
+  document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>switchDhikr(b.dataset.d));
+  $("goalChips").innerHTML=[33,99,100,500,1000].map(g=>`<button class="chip${S.goal===g?" on":""}" data-g="${g}">هدف ${g}</button>`).join("")+`<button class="chip${S.goal===0?" on":""}" data-g="0">بدون هدف</button>`+
     `<button class="chip" id="customGoal">هدف مخصص</button>`;
-  document.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{S.goal=+b.dataset.g;save();renderTasbeeh();});
+  document.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{S.goal=+b.dataset.g;stashDhikr();save();renderTasbeeh();});
   $("customGoal").onclick=()=>{const v=prompt("الهدف الجديد (رقم):",S.goal);const n=parseInt(v,10);if(n>0){S.goal=n;save();renderTasbeeh();}};
   $("countNum").textContent=S.count;
   $("dhikrName").textContent=S.dhikr;
   $("beadCenter").textContent=S.dhikr;
-  $("goalLabel").innerHTML="الهدف <b>"+S.goal+"</b> · المتبقي <b>"+Math.max(0,S.goal-S.count)+"</b>";
+  $("goalLabel").innerHTML=S.goal>0?("الهدف <b>"+S.goal+"</b> · المتبقي <b>"+Math.max(0,S.goal-S.count)+"</b>"):"بدون هدف — عدّ بحرية";
   $("statToday").textContent=todayCount();
   $("statRounds").textContent=S.rounds;
   $("statDays").textContent=Object.keys(S.days).filter(k=>S.days[k]>0).length;
+  const dst=dhikrStat(S.dhikr);$("statDhikrToday").textContent=dst.today;$("statDhikrAll").textContent=dst.all;
   let wk="";
   for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);
     wk+=new Intl.DateTimeFormat("ar-EG",{weekday:"short"}).format(d)+": "+(S.days[dayKey(d)]||0)+(i?" • ":"");}
@@ -1219,14 +1257,29 @@ $("beadTap").addEventListener("click",()=>{
   const reached=counterStep(st);
   clickSound(reached?1320:880);
   S.count=st.count;S.total=st.total;S.rounds=st.rounds;S.days[todayKey()]=st.today;
+  const dst=dhikrStat(S.dhikr);dst.today++;dst.all++;stashDhikr();
   if(navigator.vibrate)navigator.vibrate(reached?[80,60,160]:18);
   if(beadAngle===null)beadAngle=-(S.count%33)*(360/33);
   beadAngle-=360/33;
   save();renderTasbeeh();
   const cn=$("countNum");cn.classList.remove("pop");void cn.offsetWidth;cn.classList.add("pop");
 });
-$("resetBtn").onclick=()=>{S.count=0;save();renderTasbeeh();};
-$("customDhikrBtn").onclick=()=>{const v=prompt("اكتب الذكر المخصص:",S.customDhikr||"");if(v&&v.trim()){S.customDhikr=v.trim();S.dhikr=S.customDhikr;S.count=0;save();renderTasbeeh();}};
+$("resetBtn").onclick=()=>{S.count=0;stashDhikr();save();renderTasbeeh();};
+$("undoBtn").onclick=()=>{
+  if(S.count<=0)return; S.count--;
+  const dst=dhikrStat(S.dhikr); if(dst.today>0)dst.today--; if(dst.all>0)dst.all--;
+  if(S.days[todayKey()]>0)S.days[todayKey()]--; if(S.total>0)S.total--;
+  if(beadAngle!==null)beadAngle+=360/33;
+  stashDhikr();save();renderTasbeeh();
+};
+document.addEventListener("keydown",e=>{
+  if(e.key!==" "&&e.code!=="Space")return;
+  if(!$("v-tasbeeh").classList.contains("active"))return;
+  const tag=e.target&&e.target.tagName;
+  if(tag==="BUTTON"||tag==="INPUT"||tag==="SELECT"||tag==="TEXTAREA")return;
+  e.preventDefault();$("beadTap").click();
+});
+$("customDhikrBtn").onclick=()=>{const v=prompt("اكتب الذكر المخصص:",S.customDhikr||"");if(v&&v.trim()){S.customDhikr=v.trim();switchDhikr(S.customDhikr);}};
 
 /* ===== الأذكار والمفضلة ===== */
 let adhkarTab="الصباح";
@@ -1977,32 +2030,161 @@ $("globalSearch").addEventListener("input",()=>{
   clearTimeout(searchTimer);searchLimits={};
   searchTimer=setTimeout(runSearch,170);
 });
+
+/* تثبيت التطبيق (من يومي المسلم) */
+(function initInstall(){
+  let deferred=null;
+  window.addEventListener("beforeinstallprompt",e=>{
+    e.preventDefault();deferred=e;
+    const card=$("installCard");if(card)card.hidden=false;
+  });
+  const btn=$("installBtn");
+  if(btn)btn.onclick=()=>{if(!deferred)return;deferred.prompt();
+    deferred.userChoice.then(()=>{deferred=null;const c=$("installCard");if(c)c.hidden=true;},()=>{deferred=null;});};
+  window.addEventListener("appinstalled",()=>{const c=$("installCard");if(c)c.hidden=true;});
+})();
+
 /* الأسئلة الدينية */
+
+/* بنك الأسئلة الموسع: يُبنى من مضمون التطبيق الموثق نفسه (بيانات السور والأسماء والأحاديث والأدعية والتقويم) */
+function quizOpts(correct,pool,seed){
+  const opts=[correct];let k=seed;
+  while(opts.length<4&&k<seed+pool.length*2){
+    const c=pool[(k*7+3)%pool.length];k++;
+    if(c!==correct&&!opts.includes(c))opts.push(c);
+  }
+  const a=seed%4;const rest=opts.slice(1);rest.splice(a,0,correct);
+  return{opts:rest,a};
+}
+function buildQuizBank(){
+  const bank=[];
+  const push=(id,cat,diff,q,correct,pool,why,src,seed)=>{
+    const o=quizOpts(correct,pool,seed);
+    if(o.opts.length<4||new Set(o.opts).size<4)return;
+    bank.push({id,cat,diff,q,opts:o.opts,a:o.a,why,src});
+  };
+  QUIZ.forEach((x,i)=>bank.push({id:"cur"+i,cat:/بخاري|مسلم|حديث|متفق/.test(x.src)?"حديث":(/سورة|قرآن|آية/.test(x.q)?"قرآن":"سيرة وتاريخ"),diff:"متوسط",q:x.q,opts:x.opts,a:x.a,why:x.why,src:x.src}));
+  const surahNames=SURAHS.map(x=>x.name);
+  SURAHS.forEach((x,i)=>{
+    const src="المصحف الشريف — سورة "+x.name+" ("+x.n+")";
+    push("s-count-"+x.n,"قرآن",x.ayahs>100?"متوسط":"سهل","كم عدد آيات سورة "+x.name+"؟",String(x.ayahs),
+      [x.ayahs+3,x.ayahs+7,Math.max(3,x.ayahs-4),x.ayahs+12,x.ayahs+20].map(String),
+      "سورة "+x.name+" عدد آياتها "+x.ayahs+" آية في المصحف.",src,i+1);
+    push("s-order-"+x.n,"قرآن","متوسط","ما ترتيب سورة "+x.name+" في المصحف؟",String(x.n),
+      [x.n+2,x.n+5,Math.max(1,x.n-3),x.n+9].filter(v=>v>=1&&v<=114&&v!==x.n).map(String),
+      "سورة "+x.name+" هي السورة رقم "+x.n+" في ترتيب المصحف.",src,i+31);
+    push("s-type-"+x.n,"قرآن","سهل","سورة "+x.name+" مكية أم مدنية؟",x.type,["مكية","مدنية","نزلت في الطائف","نزلت في تبوك"],
+      "سورة "+x.name+" سورة "+x.type+" بحسب بيانات المصحف في التطبيق.",src,i+61);
+    if(i<113)push("s-next-"+x.n,"قرآن","صعب","ما السورة التي تلي سورة "+x.name+" في المصحف؟",SURAHS[i+1].name,surahNames,
+      "بعد سورة "+x.name+" تأتي سورة "+SURAHS[i+1].name+" في ترتيب المصحف.",src,i+91);
+    if(i>0)push("s-prev-"+x.n,"قرآن","صعب","ما السورة التي تسبق سورة "+x.name+" في المصحف؟",SURAHS[i-1].name,surahNames,
+      "قبل سورة "+x.name+" تأتي سورة "+SURAHS[i-1].name+" في ترتيب المصحف.",src,i+121);
+    const ayahs=QURAN_TEXT[i]||[];
+    const first=ayahs.find(t=>t&&!t.startsWith("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"))||ayahs[0]||"";
+    if(first&&first.length>12){
+      const snippet=first.length>90?first.slice(0,90)+"…":first;
+      push("s-first-"+x.n,"قرآن","صعب","﴿"+snippet+"﴾ — من أي سورة هذه الآية؟",x.name,surahNames,
+        "هذه من أوائل آيات سورة "+x.name+".",src,i+151);
+    }
+  });
+  const nameList=NAMES.map(x=>x.name),meanings=NAMES.map(x=>x.meaning);
+  NAMES.forEach((x,i)=>{
+    const src="أسماء الله الحسنى — الاسم رقم "+x.n+" في قائمة التطبيق";
+    push("n-mean-"+x.n,"أسماء الله","متوسط","ما معنى اسم الله «"+x.name+"»؟",x.meaning,meanings,
+      x.name+": "+x.meaning+".",src,i+201);
+    push("n-name-"+x.n,"أسماء الله","سهل","أي اسم من أسماء الله يعني: «"+x.meaning+"»؟",x.name,nameList,
+      "الاسم هو "+x.name+": "+x.meaning+".",src,i+301);
+  });
+  const narrators=[...new Set(HADITH.map(h=>h[1]))];
+  HADITH.forEach((h,i)=>{
+    push("h-narr-"+i,"حديث","متوسط","من راوي حديث «"+h[0]+"» في الأربعين النووية؟",h[1],narrators,
+      "راوي الحديث في الأربعين النووية: "+h[1]+".","الأربعون النووية — حديث «"+h[0]+"» ("+h[2]+")",i+401);
+    push("h-src-"+i,"حديث","صعب","ما مصدر حديث «"+h[0]+"» كما في الأربعين النووية؟",h[2],
+      [...new Set(HADITH.map(x=>x[2]))],
+      "مصدر الحديث كما أورده الإمام النووي: "+h[2]+".","الأربعون النووية — حديث «"+h[0]+"»",i+501);
+  });
+  const duaCats=[...new Set(DUAS.map(d=>d.cat))];
+  DUAS.forEach((d,i)=>{
+    const snippet=d.text.length>80?d.text.slice(0,80)+"…":d.text;
+    push("d-cat-"+i,"أدعية وأذكار","سهل","دعاء «"+snippet+"» يقال في أي باب؟",d.cat,duaCats,
+      "هذا الدعاء من باب «"+d.cat+"» في أدعية التطبيق.","أدعية التطبيق — "+d.source,i+601);
+  });
+  HIJRI_MONTHS.forEach((m,i)=>{
+    push("cal-order-"+i,"سيرة وتاريخ","سهل","ما ترتيب شهر "+m+" في السنة الهجرية؟",String(i+1),
+      [i+2,i+4,Math.max(1,i-1),i+6].filter(v=>v>=1&&v<=12&&v!==i+1).map(String),
+      m+" هو الشهر رقم "+(i+1)+" في السنة الهجرية.","التقويم الهجري — ترتيب الشهور",i+701);
+    if(i<11)push("cal-next-"+i,"سيرة وتاريخ","سهل","ما الشهر الذي يلي "+m+" هجريًا؟",HIJRI_MONTHS[i+1],HIJRI_MONTHS,
+      "بعد "+m+" يأتي "+HIJRI_MONTHS[i+1]+".","التقويم الهجري — ترتيب الشهور",i+731);
+  });
+  ISLAMIC_EVENTS.forEach((e,i)=>{
+    push("ev-"+i,"سيرة وتاريخ","متوسط","في أي شهر هجري يقع «"+e[2]+"»؟",HIJRI_MONTHS[e[0]-1],HIJRI_MONTHS,
+      e[2]+" في "+e[1]+" "+HIJRI_MONTHS[e[0]-1]+".","المناسبات الإسلامية في تقويم التطبيق",i+801);
+  });
+  NAMES.forEach((x,i)=>{
+    push("n-order-"+x.n,"أسماء الله","صعب","ما ترتيب اسم الله «"+x.name+"» في قائمة الأسماء الحسنى بالتطبيق؟",String(x.n),
+      [x.n+3,x.n+7,Math.max(1,x.n-4),x.n+11].filter(v=>v>=1&&v<=99&&v!==x.n).map(String),
+      x.name+" هو الاسم رقم "+x.n+" في قائمة التطبيق.","أسماء الله الحسنى — قائمة التطبيق",i+901);
+  });
+  const seen=new Set();return bank.filter(x=>{const k=x.q;if(seen.has(k))return false;seen.add(k);return true;});
+}
+let QUIZ_BANK=null;
+function quizBank(){if(!QUIZ_BANK)QUIZ_BANK=buildQuizBank();return QUIZ_BANK;}
+let quizFilter={cat:"الكل",diff:"الكل",q:""};
+function quizFiltered(){
+  const nq=normAr(quizFilter.q);
+  return quizBank().filter(x=>
+    (quizFilter.cat==="الكل"||x.cat===quizFilter.cat)&&
+    (quizFilter.diff==="الكل"||x.diff===quizFilter.diff)&&
+    (!nq||normAr(x.q+" "+x.cat).includes(nq)));
+}
+
 let quizState=null;
 function renderQuiz(){
   const box=$("quizBox");if(!box)return;
+  const bank=quizBank();
   if(!quizState){
     const best=S.quizBest;
+    const cats=["الكل",...new Set(bank.map(x=>x.cat))];
+    const diffs=["الكل","سهل","متوسط","صعب"];
+    const filtered=quizFiltered();
+    const seenCount=bank.filter(x=>S.quizSeen[x.id]).length;
     box.innerHTML=`<div class="card quiz-card">
-      <div class="card-head"><b>❓ جاهز؟</b><span class="badge">بنك ${QUIZ.length} سؤالًا</span></div>
-      <p style="line-height:2;margin:6px 0">كل جولة ١٠ أسئلة مختارة من البنك، وبعد كل إجابة شرح ومصدرها. ${best?`أفضل نتيجة لك: <b>${best.score} من ${best.total}</b>.`:"لم تلعب بعد — نتيجتك الأفضل ستُحفظ هنا."}</p>
-      <button class="btn" id="quizStart" style="width:100%">ابدأ الجولة ▶</button></div>`;
+      <div class="card-head"><b>❓ جاهز؟</b><span class="badge">بنك ${bank.length} سؤالًا</span></div>
+      <p style="line-height:2;margin:6px 0">كل جولة ١٠ أسئلة بلا تكرار، وبعد كل إجابة شرح ومصدرها. أجبت عن <b>${seenCount}</b> من ${bank.length}، وتبقّى <b>${bank.length-seenCount}</b>. ${best?`أفضل نتيجة لك: <b>${best.score} من ${best.total}</b>.`:"لم تلعب بعد — نتيجتك الأفضل ستُحفظ هنا."}</p>
+      <label class="lb">التصنيف</label>
+      <div class="chips" id="quizCats">${cats.map(c=>`<button class="chip${quizFilter.cat===c?" on":""}" data-qcat="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+      <label class="lb" style="display:block;margin-top:10px">الصعوبة</label>
+      <div class="chips" id="quizDiffs">${diffs.map(d=>`<button class="chip${quizFilter.diff===d?" on":""}" data-qdiff="${d}">${d}</button>`).join("")}</div>
+      <input class="search" id="quizSearch" placeholder="ابحث في الأسئلة… (مثال: الكهف، الرحمن، النية)" value="${esc(quizFilter.q)}" style="margin-top:12px">
+      <p class="small" id="quizCount">المتاح بهذه التصفية: ${filtered.length} سؤالًا</p>
+      <button class="btn" id="quizStart" style="width:100%" ${filtered.length?"":"disabled"}>ابدأ الجولة ▶</button></div>`;
+    box.querySelectorAll("[data-qcat]").forEach(b=>b.onclick=()=>{quizFilter.cat=b.dataset.qcat;renderQuiz();});
+    box.querySelectorAll("[data-qdiff]").forEach(b=>b.onclick=()=>{quizFilter.diff=b.dataset.qdiff;renderQuiz();});
+    const si=$("quizSearch");
+    si.addEventListener("input",()=>{quizFilter.q=si.value;
+      const f=quizFiltered();$("quizCount").textContent="المتاح بهذه التصفية: "+f.length+" سؤالًا";
+      $("quizStart").disabled=!f.length;});
     $("quizStart").onclick=startQuiz;return;
   }
   const st=quizState;
   if(st.idx>=st.qs.length){
     const pct=Math.round(st.score/st.qs.length*100);
+    const bank2=quizBank();const seenCount=bank2.filter(x=>S.quizSeen[x.id]).length;
     box.innerHTML=`<div class="card quiz-card" style="text-align:center">
       <div style="font-size:52px">${pct>=80?"🏆":pct>=50?"🌙":"📖"}</div>
       <h3 style="margin:6px 0;font-size:24px;color:var(--gold2)">نتيجتك: ${st.score} من ${st.qs.length} (${pct}٪)</h3>
       <p class="small">${pct>=80?"ما شاء الله، علم نافع.":pct>=50?"أحسنت، وواصل الطلب.":"راجع الشروح والمصادر وجرّب جولة أخرى."}
-      ${S.quizBest?`<br>أفضل نتيجة محفوظة: ${S.quizBest.score} من ${S.quizBest.total}.`:""}</p>
-      <button class="btn" id="quizAgain" style="width:100%">جولة جديدة ↺</button></div>`;
-    $("quizAgain").onclick=startQuiz;return;
+      ${S.quizBest?`<br>أفضل نتيجة محفوظة: ${S.quizBest.score} من ${S.quizBest.total}.`:""}
+      <br>أجبت عن ${seenCount} من ${bank2.length} سؤالًا، وتبقّى ${bank2.length-seenCount}.</p>
+      <button class="btn" id="quizAgain" style="width:100%">جولة جديدة ↺</button>
+      <button class="ghost" id="quizHome" style="width:100%;margin-top:8px">تغيير التصنيف أو البحث</button></div>`;
+    $("quizAgain").onclick=startQuiz;
+    $("quizHome").onclick=()=>{quizState=null;renderQuiz();};
+    return;
   }
   const item=st.qs[st.idx];
   box.innerHTML=`<div class="card quiz-card">
-    <div class="card-head"><b>السؤال ${st.idx+1} من ${st.qs.length}</b><span class="badge">نتيجتك حتى الآن: ${st.score}</span></div>
+    <div class="card-head"><b>السؤال ${st.idx+1} من ${st.qs.length}</b><span class="badge">${esc(item.cat)} · ${esc(item.diff)} · نتيجتك: ${st.score}</span></div>
     <div class="progress"><i style="width:${st.idx/st.qs.length*100}%"></i></div>
     <div class="quiz-q">${esc(item.q)}</div>
     ${item.opts.map((o,i)=>{
@@ -2018,6 +2200,7 @@ function renderQuiz(){
     if(st.answered)return;
     st.chosen=+b.dataset.quizOpt;st.answered=true;
     if(st.chosen===item.a)st.score++;
+    S.quizSeen[item.id]=1;save();
     if(navigator.vibrate)navigator.vibrate(st.chosen===item.a?25:[40,40,40]);
     renderQuiz();
   });
@@ -2033,9 +2216,12 @@ function renderQuiz(){
   };
 }
 function startQuiz(){
-  const idx=QUIZ.map((_,i)=>i);
+  const pool=quizFiltered();
+  const unseen=pool.filter(x=>!S.quizSeen[x.id]);
+  const src=unseen.length>=10?unseen:pool;
+  const idx=src.map((_,i)=>i);
   for(let i=idx.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]];}
-  quizState={qs:idx.slice(0,10).map(i=>QUIZ[i]),idx:0,score:0,answered:false,chosen:null};
+  quizState={qs:idx.slice(0,Math.min(10,src.length)).map(i=>src[i]),idx:0,score:0,answered:false,chosen:null};
   renderQuiz();
 }
 /* تنبيه قبل الصلاة: إعداد وواجهة */
