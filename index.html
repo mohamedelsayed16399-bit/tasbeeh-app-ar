@@ -2891,6 +2891,238 @@ const startView=new URLSearchParams(location.search).get("view");
 show(NAVVIEWS.includes(startView)||["quran","surah","hadith","names","qibla","favorites","fadael","duas","khatma","zakat","calendar","search","quiz","settings"].includes(startView)?startView:"home");
 if('serviceWorker' in navigator && /^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(function(){});
 </script>
+<!-- tasbeeh-today-export-about-2026-12-29 -->
+<style>
+#todaySummary{margin-top:14px}
+.today-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.today-grid div{text-align:center;background:rgba(127,127,127,.08);border-radius:14px;padding:10px 2px}
+.today-grid b{display:block;font-size:19px}
+.today-grid span{font-size:11px;opacity:.8}
+.today-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.today-actions button{flex:1;min-width:110px}
+#ayahRepeatBar{position:fixed;inset-inline:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;display:none;align-items:center;gap:8px;flex-wrap:wrap;padding:12px;border-radius:18px;background:var(--card,#123);border:1px solid rgba(201,138,75,.55);box-shadow:0 10px 34px rgba(0,0,0,.4)}
+#ayahRepeatBar.on{display:flex}
+#ayahRepeatBar b{flex:1;min-width:130px}
+#ayahRepeatBar .chip{width:50px;height:50px;padding:0;flex:none}
+#adhanBanner{position:fixed;inset-inline:12px;top:calc(10px + env(safe-area-inset-top));z-index:80;display:none;padding:14px;border-radius:18px;background:var(--card,#123);border:1px solid rgba(201,138,75,.65);box-shadow:0 12px 38px rgba(0,0,0,.45)}
+#adhanBanner.on{display:block}
+#adhanBanner .bar{height:8px;border-radius:99px;background:rgba(127,127,127,.25);overflow:hidden;margin-top:10px}
+#adhanBanner .bar i{display:block;height:100%;width:0;background:#c98a4b}
+.src-list{line-height:2;padding-inline-start:20px;margin:8px 0}
+</style>
+<script>
+(function(){
+"use strict";
+var VERSION="ويب 29 ديسمبر 2026 — طبقة اليوم والتقدم";
+function pct(done,total){return total?Math.round(done/total*100):0}
+function adhkarPct(tab){try{var list=ADHKAR[tab]||[],day=S.adhkar[todayKey()]||{},d=0,t=0;
+ list.forEach(function(x,i){d+=Math.min(day[tab+":"+i]||0,x[1]);t+=x[1]});return pct(d,t)}catch(e){return 0}}
+/* ===== شاشة اليوم أولًا: ملخص يومك ===== */
+function renderTodaySummary(){
+ var home=$("v-home");if(!home)return;
+ var el=$("todaySummary");
+ if(!el){el=document.createElement("div");el.id="todaySummary";el.className="card";
+  var band=home.querySelector(".dayband");
+  if(band&&band.nextSibling)home.insertBefore(el,band.nextSibling);else home.appendChild(el)}
+ var day=todayKey();
+ var prayers=0;try{prayers=prayerStats(S.prayerLog,day).today}catch(e){}
+ var tasksDone=0;try{tasksDone=TASKS.filter(function(_,i){return (S.tasks[day]||{})[i]}).length}catch(e){}
+ var wird=0;try{wird=wirdStats(S.wirdLog,day).today}catch(e){}
+ var tabs=[];try{tabs=Object.keys(ADHKAR)}catch(e){}
+ var morning=tabs.filter(function(t){return /صباح/.test(t)})[0],evening=tabs.filter(function(t){return /مساء/.test(t)})[0];
+ var r=null;try{r=readingPos()}catch(e){}
+ el.innerHTML='<div class="card-head"><b>🌿 يومك في سطر</b><span class="badge">اليوم أولًا</span></div>'
+  +'<div class="today-grid">'
+  +'<div><b>'+prayers+'/٥</b><span>صلوات علّمتها</span></div>'
+  +'<div><b>'+tasksDone+'/'+(typeof TASKS!=="undefined"?TASKS.length:10)+'</b><span>مهام وردي</span></div>'
+  +'<div><b>'+(S.days[day]||0)+'</b><span>تسبيح اليوم</span></div>'
+  +'<div><b>'+wird+'/٤</b><span>ورد اليوم</span></div></div>'
+  +'<p class="small" style="margin:10px 0 0">أذكار الصباح '+adhkarPct(morning)+'٪ · أذكار المساء '+adhkarPct(evening)+'٪'
+  +(r?' · متابعتك: سورة '+esc(SURAHS[r.surah-1].name)+' — الآية '+r.ayah:' · لا علامة متابعة قراءة بعد')+'</p>'
+  +'<div class="today-actions">'
+  +(r?'<button class="btn" id="todayContinue">▶ أكمل القراءة</button>':'<button class="btn" id="todayQuran">📖 افتح المصحف</button>')
+  +'<button class="ghost" id="todayTasks">✓ وردي اليوم</button>'
+  +'<button class="ghost" id="todayAdhkar">🌙 أذكار '+(new Date().getHours()<15?'الصباح':'المساء')+'</button>'
+  +'<button class="ghost" id="todayProgress">💾 تقدمي وتصديره</button></div>';
+ var c=$("todayContinue");if(c)c.onclick=function(){if(r.mode)S.quranMode=r.mode;openSurah(r.surah,r.ayah,r.page)};
+ var q=$("todayQuran");if(q)q.onclick=function(){show("quran")};
+ $("todayTasks").onclick=function(){show("tasks")};
+ $("todayAdhkar").onclick=function(){show("adhkar")};
+ $("todayProgress").onclick=function(){show("settings");setTimeout(function(){var t=$("progressCard");if(t)t.scrollIntoView({behavior:"smooth"})},80)};
+}
+var _renderHome=renderHome;
+renderHome=function(){_renderHome();renderTodaySummary()};
+/* ===== إعدادات: تقدمي + عن/مصادر + تحديثات + إبلاغ + إشعار ثابت ===== */
+function download(name,text){var b=new Blob([text],{type:"application/json"});var a=document.createElement("a");
+ a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},4000)}
+function exportText(){return JSON.stringify({app:"tasbeeh-app-ar",version:VERSION,exportedAt:new Date().toISOString(),state:S},null,1)}
+function importText(text){
+ var j=JSON.parse(text);var st=j&&j.state?j.state:j;
+ if(!st||typeof st!=="object"||!("dhikr" in st)&&!("days" in st))throw new Error("bad");
+ if(!confirm("استيراد التقدم سيستبدل تقدمك الحالي على هذا الجهاز. سيُنزَّل نسخة احتياطية من الحالي أولًا. أكمل؟"))return false;
+ download("tasbeeh-backup-before-import.json",exportText());
+ Object.keys(S).forEach(function(k){delete S[k]});Object.assign(S,st);save();
+ alert("تم استيراد تقدمك. سيُعاد فتح التطبيق الآن.");location.reload();return true}
+function injectSettings(){
+ var view=$("v-settings");if(!view||$("progressCard"))return;
+ var wrap=document.createElement("div");
+ wrap.innerHTML=
+ '<div class="card" id="progressCard"><b>💾 تقدمي — تصدير واستيراد</b>'
+ +'<p class="small">كل تقدمك (صلوات، ورد، ختمة، حفظ، مفضلة، إعدادات) محفوظ على جهازك وحده. صدّره ملفًا أو نصًا وانقله لجهاز تاني، واستورده هناك. الملف لا يخرج من جهازك إلا لو أنت شاركته.</p>'
+ +'<div class="row" style="flex-wrap:wrap"><button class="btn" id="exportBtn">تصدير ملف التقدم</button>'
+ +'<button class="ghost" id="exportCopyBtn">نسخ التقدم كنص</button>'
+ +'<label class="ghost" for="importFile" style="display:flex;align-items:center;justify-content:center;cursor:pointer">استيراد من ملف</label>'
+ +'<input id="importFile" type="file" accept="application/json,.json" hidden></div>'
+ +'<label class="lb" style="display:block;margin-top:12px">أو الصق نص التقدم هنا للاستيراد</label>'
+ +'<textarea class="inp" id="importText" rows="3" placeholder="الصق نص التقدم المنسوخ…"></textarea>'
+ +'<button class="ghost" id="importTextBtn" style="margin-top:8px">استيراد من النص</button>'
+ +'<p class="small" id="progressStatus"></p></div>'
+ +'<div class="card" id="stickyCard"><b>📌 تذكير ثابت بالصلاة القادمة</b>'
+ +'<p class="small">إشعار واحد ثابت بوسم واحد يتحدث باسم الصلاة القادمة ووقتها ما دام التطبيق مفتوحًا أو مثبّتًا، بدل إشعارات متكررة. بصراحة: المتصفح لا يضمن بقاءه كإشعار أندرويد الدائم والتطبيق مغلق تمامًا؛ الأذان المجدول والمغلق مكانه نسخة APK.</p>'
+ +'<div class="row" style="flex-wrap:wrap"><button class="btn" id="stickyBtn"></button>'
+ +'<button class="ghost" id="stickyNowBtn">حدّث الإشعار الآن</button></div>'
+ +'<p class="small" id="stickyStatus"></p></div>'
+ +'<div class="card" id="aboutCard"><b>ℹ️ عن مسبحة النور والمصادر</b>'
+ +'<p class="small">رفيق عربي مجاني بلا إعلانات وبلا حساب: مصحف وتفسير وأذكار ومواقيت وسبحة وختمة وحفظ، يعمل أوفلاين وحفظك على جهازك وحده. الإصدار: '+VERSION+'.</p>'
+ +'<ul class="src-list small">'
+ +'<li>نص المصحف: مشروع تنزيل Tanzil (tanzil.net) عبر AlQuran Cloud، منسوخ حرفيًا مع ذكر المصدر كما تشترط تنزيل.</li>'
+ +'<li>التفسير الميسر (نخبة من العلماء) كامل أوفلاين عبر AlQuran Cloud؛ وباقي كتب التفسير تُجلب سورةً سورة من Quran.com / AlQuran Cloud عند الفتح ويُحفظ ما قرأته.</li>'
+ +'<li>الأذكار والأدعية والحديث: المصدر مكتوب مع كل نص داخل قسمه، ولا نص ديني مخترع في هذه الطبقة.</li>'
+ +'<li>المواقيت: حساب فلكي محلي بطرق معلنة (منها المصرية العامة للمساحة: فجر ١٩٫٥° وعشاء ١٧٫٥°) وبتوقيت المدينة المختارة، وهو تقريبي وقد يختلف دقائق عن تقويم جهتك الرسمي.</li>'
+ +'<li>الأذان: تسجيلات المؤذنين المذكورين في إعدادات الأذان مع نسبة كل صوت لصاحبه هناك.</li>'
+ +'<li>الخصوصية: لا حساب ولا خادم تقدم؛ الموقع والتقدم والتفضيلات على جهازك، والتصدير بيدك وحدك.</li></ul></div>'
+ +'<div class="card" id="changelogCard"><b>🧾 سجل التحديثات</b><ul class="src-list small">'
+ +'<li><b>29 ديسمبر 2026 (ويب):</b> ملخص «يومك في سطر» أول الشاشة، تصدير/استيراد التقدم، عن/مصادر وإبلاغ خطأ، تذكير ثابت بالصلاة القادمة، عدّاد تكرار آية، وبانر أذان داخل التطبيق بزر إيقاف وتقدم.</li>'
+ +'<li><b>3.1 — 29 ديسمبر 2026:</b> مواقيت بتوقيت المدينة وطرق حساب ومذهب عصر، أذكار وأدعية وفضل سور موسعة، آية اليوم وأجزاء المصحف وتقويم شهري، وAPK Capacitor بنفس الحزمة والتوقيع بأذان مجدول.</li>'
+ +'<li><b>3.0:</b> نسخة APK Capacitor بالأذان المجدول حتى والتطبيق مقفول، بنفس الحزمة والتوقيع تثبيتًا فوق ما قبلها.</li></ul></div>'
+ +'<div class="card" id="reportCard"><b>🐞 إبلاغ عن خطأ</b>'
+ +'<p class="small">اكتب الخطأ، وسيُجهَّز تقرير فيه الإصدار والقسم وطريقة الحساب والمدينة فقط — بلا تقدمك الشخصي. انسخه وأرسله بأي وسيلة، أو افتحه قضية GitHub بحسابك.</p>'
+ +'<textarea class="inp" id="reportText" rows="3" placeholder="مثال: وقت العشاء مختلف عن تقويم مدينتي بدقيقتين…"></textarea>'
+ +'<div class="row" style="flex-wrap:wrap;margin-top:8px"><button class="btn" id="reportCopyBtn">نسخ التقرير</button>'
+ +'<button class="ghost" id="reportIssueBtn">فتح قضية GitHub جاهزة</button></div>'
+ +'<p class="small" id="reportStatus"></p></div>';
+ var foot=view.querySelector("p.small[style*='text-align:center']");
+ if(foot)view.insertBefore(wrap,foot);else view.appendChild(wrap);
+ $("exportBtn").onclick=function(){download("tasbeeh-progress-"+todayKey()+".json",exportText());
+  $("progressStatus").textContent="نزل ملف تقدمك. احفظه في مكان آمن؛ فيه كل تقدمك على هذا الجهاز."};
+ $("exportCopyBtn").onclick=function(){var t=exportText();
+  var fallback=function(){$("importText").value=t;$("progressStatus").textContent="ظهر النص في خانة الاستيراد تحت — انسخه يدويًا."};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){$("progressStatus").textContent="اتنسخ تقدمك كنص — الصقه في الاستيراد على الجهاز التاني."}).catch(fallback);
+  else fallback()};
+ $("importFile").onchange=function(){var f=this.files&&this.files[0];if(!f)return;
+  f.text().then(function(t){try{importText(t)}catch(e){$("progressStatus").textContent="الملف ده مش تقدم مسبحة النور صالح."}})};
+ $("importTextBtn").onclick=function(){try{importText($("importText").value)}
+  catch(e){$("progressStatus").textContent="النص الملصوق مش تقدم مسبحة النور صالح."}};
+ function reportBody(){return "خطأ في مسبحة النور\nالإصدار: "+VERSION+"\nالمدينة: "+S.city+"\nطريقة الحساب: "+(PRAYER_METHODS[S.method]||{}).name
+  +"\nالقسم الحالي: "+(document.querySelector(".view.active")||{}).id+"\nالوصف: "+($("reportText").value||"—")}
+ $("reportCopyBtn").onclick=function(){var t=reportBody();
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){$("reportStatus").textContent="اتنسخ التقرير — الصقه في أي وسيلة تواصل."}).catch(function(){$("reportStatus").textContent=t});
+  else $("reportStatus").textContent=t};
+ $("reportIssueBtn").onclick=function(){var t=reportBody();
+  window.open("https://github.com/mohamedelsayed16399-bit/tasbeeh-app-ar/issues/new?title="+encodeURIComponent("بلاغ خطأ — مسبحة النور")+"&body="+encodeURIComponent(t),"_blank","noopener")};
+ syncStickyBtn();
+ $("stickyBtn").onclick=async function(){
+  if(S.stickyNotify){S.stickyNotify=false;save();syncStickyBtn();closeSticky();return}
+  if(!("Notification" in window)){$("stickyStatus").textContent="هذا المتصفح لا يدعم الإشعارات.";return}
+  var p=Notification.permission==="granted"?"granted":await Notification.requestPermission();
+  S.stickyNotify=p==="granted";save();syncStickyBtn();
+  if(S.stickyNotify)updateSticky(true);
+  else $("stickyStatus").textContent="الإذن غير ممنوح — فعّله من إعدادات الموقع في متصفحك."};
+ $("stickyNowBtn").onclick=function(){updateSticky(true)};
+}
+function syncStickyBtn(){var b=$("stickyBtn");if(b)b.textContent=S.stickyNotify?"إيقاف التذكير الثابت":"تفعيل التذكير الثابت";
+ var st=$("stickyStatus");if(st&&S.stickyNotify)st.textContent="التذكير الثابت مفعّل ويتحدث كل دقيقة ما دام التطبيق مفتوحًا."}
+function nextPrayerInfo(){try{var t=timesFor(new Date()),nx=nextPrayer(t,locNowH(new Date()));
+ return{name:nx.name,at:fmtTime(nx.at),city:S.city}}catch(e){return null}}
+function updateSticky(force){
+ if(!S.stickyNotify||!("Notification" in window)||Notification.permission!=="granted")return;
+ var info=nextPrayerInfo();if(!info)return;
+ var title="🕌 الصلاة القادمة: "+info.name+" — "+info.at;
+ var body="في "+info.city+" (حساب تقريبي). اضغط لفتح مسبحة النور.";
+ try{document.title=info.name+" "+info.at+" — مسبحة النور"}catch(e){}
+ if(navigator.serviceWorker&&navigator.serviceWorker.ready){
+  navigator.serviceWorker.ready.then(function(reg){
+   if(reg.showNotification)return reg.showNotification(title,{body:body,tag:"tasbeeh-next-prayer",renotify:false,silent:true,icon:"icon-192.png"});
+  }).catch(function(){});
+ }else{try{new Notification(title,{body:body,tag:"tasbeeh-next-prayer",silent:true})}catch(e){}}
+ var st=$("stickyStatus");if(st)st.textContent="آخر تحديث للإشعار الثابت: "+title;
+}
+function closeSticky(){try{document.title="مسبحة النور — قرآن وذكر وصلاة"}catch(e){}
+ if(navigator.serviceWorker&&navigator.serviceWorker.ready)
+  navigator.serviceWorker.ready.then(function(reg){return reg.getNotifications({tag:"tasbeeh-next-prayer"})})
+   .then(function(ns){ns.forEach(function(n){n.close()})}).catch(function(){})}
+setInterval(function(){updateSticky(false)},60000);
+var _renderSettings=renderSettings;
+renderSettings=function(){_renderSettings();injectSettings();syncStickyBtn()};
+/* ===== متابعة/تكرار آية ===== */
+function repeatState(){S.ayahRepeat=S.ayahRepeat||{surah:0,ayah:0,count:0,goal:10};return S.ayahRepeat}
+function renderRepeatBar(){
+ var bar=$("ayahRepeatBar");
+ if(!bar){bar=document.createElement("div");bar.id="ayahRepeatBar";document.body.appendChild(bar)}
+ var inSurah=$("v-surah")&&$("v-surah").classList.contains("active");
+ if(!inSurah||!selAyah){bar.classList.remove("on");return}
+ var r=repeatState();
+ if(r.surah!==curSurah||r.ayah!==selAyah){r.surah=curSurah;r.ayah=selAyah;r.count=0;save()}
+ bar.innerHTML='<b>🔁 تكرار سورة '+esc(SURAHS[curSurah-1].name)+' — الآية '+selAyah+': '+r.count+'/'+r.goal+'</b>'
+  +'<button class="btn" id="repPlus">كررتها +١</button>'
+  +[3,5,10,33].map(function(g){return '<button class="chip'+(r.goal===g?' on':'')+'" data-rep-goal="'+g+'">'+g+'</button>'}).join('')
+  +'<button class="ghost" id="repMark">🔖 متابعة هنا</button>'
+  +'<button class="ghost" id="repNext">الآية التالية ←</button>'
+  +'<button class="ghost" id="repReset">تصفير</button>';
+ bar.classList.add("on");
+ $("repPlus").onclick=function(){r.count++;save();if(navigator.vibrate)navigator.vibrate(r.count>=r.goal?[60,40,120]:15);renderRepeatBar()};
+ bar.querySelectorAll("[data-rep-goal]").forEach(function(b){b.onclick=function(){r.goal=+b.dataset.repGoal;save();renderRepeatBar()}});
+ $("repReset").onclick=function(){r.count=0;save();renderRepeatBar()};
+ $("repMark").onclick=function(){S.reading={surah:curSurah,ayah:selAyah,mode:S.quranMode};save();renderRepeatBar();
+  bar.querySelector("b").textContent="🔖 علامة متابعتك الآن: سورة "+SURAHS[curSurah-1].name+" — الآية "+selAyah};
+ $("repNext").onclick=function(){var s=SURAHS[curSurah-1];
+  if(selAyah<s.ayahs)openSurah(curSurah,selAyah+1);else if(curSurah<114)openSurah(curSurah+1,1);
+  setTimeout(renderRepeatBar,120)};
+}
+setInterval(renderRepeatBar,900);
+document.addEventListener("click",function(){setTimeout(renderRepeatBar,150)});
+/* ===== تحسين أذان داخل التطبيق: بانر + إيقاف + تقدم + إبقاء شاشة ===== */
+var wakeLock=null;
+function adhanBanner(showIt,prayerName){
+ var b=$("adhanBanner");
+ if(!b){b=document.createElement("div");b.id="adhanBanner";
+  b.innerHTML='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b id="adhanBannerTitle" style="flex:1"></b>'
+   +'<button class="btn" id="adhanBannerStop">⏹ إيقاف الأذان</button></div>'
+   +'<div class="bar"><i id="adhanBannerBar"></i></div>'
+   +'<p class="small" id="adhanBannerSub" style="margin:8px 0 0"></p>';
+  document.body.appendChild(b);
+  $("adhanBannerStop").onclick=function(){stopAdhan();adhanBanner(false)}}
+ if(!showIt){b.classList.remove("on");
+  if(wakeLock){try{wakeLock.release()}catch(e){}wakeLock=null}return}
+ var m=muezzin();
+ $("adhanBannerTitle").textContent="🕌 "+(prayerName?"حان وقت صلاة "+prayerName:"الأذان")+" — بصوت "+m[1];
+ $("adhanBannerSub").textContent="الأذان يعمل داخل التطبيق الآن. أوقفه من هنا في أي وقت، وستبقى الشاشة مضيئة أثناءه إن سمح جهازك.";
+ b.classList.add("on");
+ if(navigator.wakeLock&&navigator.wakeLock.request)
+  navigator.wakeLock.request("screen").then(function(w){wakeLock=w}).catch(function(){});
+ if(navigator.mediaSession){try{navigator.mediaSession.metadata=new MediaMetadata({title:"الأذان — "+m[1],artist:"مسبحة النور"});
+  navigator.mediaSession.setActionHandler("pause",function(){stopAdhan();adhanBanner(false)})}catch(e){}}
+}
+var _playAdhan=playAdhan,_stopAdhan=stopAdhan;
+playAdhan=function(prayerName){var a=_playAdhan(prayerName);adhanBanner(true,prayerName);
+ try{a.volume=0.25;var v=0.25;var fade=setInterval(function(){v=Math.min(1,v+0.15);try{a.volume=v}catch(e){}
+  if(v>=1)clearInterval(fade)},350)}catch(e){}
+ return a};
+stopAdhan=function(){_stopAdhan();adhanBanner(false)};
+(function(){var a=$("adhanAudio");if(!a)return;var wasPlaying=false;
+ a.addEventListener("playing",function(){wasPlaying=true});
+ a.addEventListener("timeupdate",function(){var bar=$("adhanBannerBar");
+  if(bar&&a.duration)bar.style.width=Math.min(100,a.currentTime/a.duration*100)+"%"});
+ a.addEventListener("ended",function(){wasPlaying=false;adhanBanner(false)});
+ a.addEventListener("error",function(){var sub=$("adhanBannerSub");
+  if(sub)sub.textContent="تعذّر تحميل تسجيل الأذان الآن — تأكد من الاتصال أول مرة، أو جرّب مؤذنًا آخر من الإعدادات."},true);
+ a.addEventListener("pause",function(){if(wasPlaying&&(a.ended||a.currentTime===0)){wasPlaying=false;adhanBanner(false)}})})();
+/* بدء الطبقة فوق الحالة الحالية دون مساس بالحفظ */
+injectSettings();renderTodaySummary();renderRepeatBar();
+if(S.stickyNotify)updateSticky(false);
+})();
+</script>
+
 </body>
 </html>
 
