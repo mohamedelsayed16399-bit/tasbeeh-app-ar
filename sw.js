@@ -1,10 +1,10 @@
 // INJECT=false يوقف حقن icons-fix.js من غير ما تشيل الـSW
 const INJECT = false;
-const CACHE = 'tasbeeh-app-ar-v30';
+const CACHE = 'tasbeeh-app-ar-v33-assets';
 const PREFIX = 'tasbeeh-app-ar-';
 const LEGACY = ['v20-tasbeeh-app-ar'];
 function isOwnCache(k) { return (k.startsWith(PREFIX) || LEGACY.indexOf(k) !== -1) && k !== CACHE; }
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './ikhlas.mp3', './salawat.mp3', './birds.mp3', './rain.mp3', './water.mp3', './adhan.mp3', './adhan_ali.mp3', './adhan_basit.mp3', './adhan_fashni.mp3', './adhan_hosary.mp3', './adhan_ismail.mp3', './adhan_refaat.mp3'];
+const CORE = ["./tasbeeh3d.js","./three.min.js",'./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './ikhlas.mp3', './salawat.mp3', './birds.mp3', './rain.mp3', './water.mp3', './adhan.mp3', './adhan_ali.mp3', './adhan_basit.mp3', './adhan_fashni.mp3', './adhan_hosary.mp3', './adhan_ismail.mp3', './adhan_refaat.mp3'];
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); });
 self.addEventListener('activate', e => { caches.open(CACHE).then(c => c.addAll(CORE)).catch(() => {}); });
