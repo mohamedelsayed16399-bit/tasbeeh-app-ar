@@ -334,7 +334,7 @@ body.mushaf-open nav.bottom{display:none}
 .surah-cartouche b{font-family:"Noto Kufi Arabic","Traditional Arabic",serif;font-size:21px}
 .surah-cartouche span{display:block;font-size:11px;color:#cfe0cb;margin-top:-2px}
 .page-bismillah{text-align:center;font-family:"Noto Naskh Arabic","Traditional Arabic","Amiri",serif;font-size:27px;line-height:1.7;color:var(--gold2);margin:2px 0 8px;font-weight:700}
-.page-text{flex:1;min-height:0;font-family:"Noto Naskh Arabic","Traditional Arabic","Amiri",serif;line-height:2.02;text-align:justify;text-justify:inter-word;color:var(--txt);overflow:hidden}
+.page-text{flex:1;min-height:0;font-family:"Noto Naskh Arabic","Traditional Arabic","Amiri",serif;line-height:2.02;text-align:justify;text-justify:inter-word;color:var(--txt);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;padding-bottom:10px}
 .page-text .ayah-t{cursor:pointer;border-radius:8px;padding:1px 1px}
 .page-text .ayah-t.sel{background:#c98a4b38;outline:1.5px solid var(--gold)}
 .page-text .ayah-t.marked{background:#2e8b6e30}
@@ -351,7 +351,12 @@ body.mushaf-open nav.bottom{display:none}
 .page-actions{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin-top:8px}
 .page-actions .ghost,.page-actions .btn{min-height:44px;padding:8px 13px;font-size:13.5px}
 .page-sel{text-align:center;color:var(--mut);font-size:12.5px;margin-top:6px;min-height:18px}
-.page-tafsir{position:absolute;inset-inline:12px;bottom:12px;z-index:5;max-height:52%;overflow:auto;background:var(--card);border:1.8px solid var(--gold);border-radius:18px 18px 18px 6px;padding:14px;box-shadow:0 18px 42px #000a;line-height:2}
+.page-tafsir{position:fixed;inset-inline:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:100;max-height:min(68dvh,640px);overflow:hidden;background:var(--card);border:1.8px solid var(--gold);border-radius:20px;padding:0 14px 14px;box-shadow:0 18px 42px #000c;line-height:2}
+#tafsirBackdrop{position:fixed;inset:0;z-index:99;background:rgba(2,18,14,.62)}
+#tafsirBackdrop[hidden]{display:none}
+.page-tafsir .tafsir-panel{max-height:min(68dvh,640px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-bottom:6px}
+.tafsir-panel .tp-head{position:sticky;top:0;z-index:2;background:var(--card);padding:12px 0 8px;border-bottom:1px solid var(--line)}
+@media (max-height:500px){.page-tafsir{max-height:88dvh}.page-tafsir .tafsir-panel{max-height:88dvh}}
 .page-tafsir[hidden]{display:none}
 .tafsir-panel{max-height:52vh;overflow:auto;line-height:2}
 .tafsir-panel .tp-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
@@ -2125,11 +2130,17 @@ function renderTafsirBox(){
    setTimeout(()=>{if(tafsirOpen&&tafsirState===st)loadAyahTafsir();},0);}}
  const html=open?tafsirPanelHtml():"";
  if(box){box.innerHTML=html?`<div class="card" style="margin-top:10px">${html}</div>`:"";bindTafsirPanel(box);}
- if(pbox){pbox.innerHTML=html;pbox.hidden=!html;bindTafsirPanel(pbox);}}
+ if(pbox){if(pbox.parentNode!==document.body)document.body.appendChild(pbox);pbox.innerHTML=html;pbox.hidden=!html;bindTafsirPanel(pbox);}
+ let bd=$("tafsirBackdrop");
+ if(!bd){bd=document.createElement("div");bd.id="tafsirBackdrop";bd.hidden=true;bd.setAttribute("aria-label","إغلاق التفسير");
+  bd.onclick=()=>{tafsirOpen=false;tafsirSeq++;renderTafsirBox();};document.body.appendChild(bd);}
+ bd.hidden=!(open&&S.quranMode==="pages");
+ document.body.classList.toggle("tafsir-sheet-open",!!(open&&S.quranMode==="pages"));}
 function toggleTafsir(){
  if(!selAyah){alert("اضغط آية أولًا ثم افتح تفسيرها.");return;}
  tafsirOpen=!tafsirOpen;if(tafsirOpen)loadAyahTafsir();else{tafsirSeq++;renderTafsirBox();}
  if(tafsirOpen&&S.quranMode!=="pages")$("tafsirBox").scrollIntoView({block:"center"});}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&tafsirOpen){tafsirOpen=false;tafsirSeq++;renderTafsirBox();}});
 $("tafsirBtn").onclick=toggleTafsir;
 $("pageTafsirBtn").onclick=toggleTafsir;
 
@@ -2900,7 +2911,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol))navigator
 .today-grid span{font-size:11px;opacity:.8}
 .today-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .today-actions button{flex:1;min-width:110px}
-#ayahRepeatBar{position:fixed;inset-inline:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;display:none;align-items:center;gap:8px;flex-wrap:wrap;padding:12px;border-radius:18px;background:var(--card,#123);border:1px solid rgba(201,138,75,.55);box-shadow:0 10px 34px rgba(0,0,0,.4)}
+#ayahRepeatBar{position:fixed;inset-inline:10px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:95;display:none;align-items:center;gap:7px;flex-wrap:wrap;padding:10px;border-radius:18px;background:var(--card,#123);border:1px solid rgba(201,138,75,.55);box-shadow:0 10px 34px rgba(0,0,0,.4);max-height:36dvh;overflow-y:auto;overscroll-behavior:contain}
 #ayahRepeatBar.on{display:flex}
 #ayahRepeatBar b{flex:1;min-width:130px}
 #ayahRepeatBar .chip{width:50px;height:50px;padding:0;flex:none}
@@ -3055,12 +3066,14 @@ setInterval(function(){updateSticky(false)},60000);
 var _renderSettings=renderSettings;
 renderSettings=function(){_renderSettings();injectSettings();syncStickyBtn()};
 /* ===== متابعة/تكرار آية ===== */
+var repClosedKey="";
 function repeatState(){S.ayahRepeat=S.ayahRepeat||{surah:0,ayah:0,count:0,goal:10};return S.ayahRepeat}
 function renderRepeatBar(){
  var bar=$("ayahRepeatBar");
  if(!bar){bar=document.createElement("div");bar.id="ayahRepeatBar";document.body.appendChild(bar)}
  var inSurah=$("v-surah")&&$("v-surah").classList.contains("active");
- if(!inSurah||!selAyah){bar.classList.remove("on");return}
+ var tafsirShowing=(typeof tafsirOpen!=="undefined"&&tafsirOpen)||document.body.classList.contains("tafsir-sheet-open");
+ if(!inSurah||!selAyah||tafsirShowing||repClosedKey===curSurah+":"+selAyah){bar.classList.remove("on");return}
  var r=repeatState();
  if(r.surah!==curSurah||r.ayah!==selAyah){r.surah=curSurah;r.ayah=selAyah;r.count=0;save()}
  bar.innerHTML='<b>🔁 تكرار سورة '+esc(SURAHS[curSurah-1].name)+' — الآية '+selAyah+': '+r.count+'/'+r.goal+'</b>'
@@ -3068,11 +3081,13 @@ function renderRepeatBar(){
   +[3,5,10,33].map(function(g){return '<button class="chip'+(r.goal===g?' on':'')+'" data-rep-goal="'+g+'">'+g+'</button>'}).join('')
   +'<button class="ghost" id="repMark">🔖 متابعة هنا</button>'
   +'<button class="ghost" id="repNext">الآية التالية ←</button>'
-  +'<button class="ghost" id="repReset">تصفير</button>';
+  +'<button class="ghost" id="repReset">تصفير</button>'
+  +'<button class="ghost" id="repClose" aria-label="إغلاق شريط التكرار">إغلاق ✕</button>';
  bar.classList.add("on");
  $("repPlus").onclick=function(){r.count++;save();if(navigator.vibrate)navigator.vibrate(r.count>=r.goal?[60,40,120]:15);renderRepeatBar()};
  bar.querySelectorAll("[data-rep-goal]").forEach(function(b){b.onclick=function(){r.goal=+b.dataset.repGoal;save();renderRepeatBar()}});
  $("repReset").onclick=function(){r.count=0;save();renderRepeatBar()};
+ $("repClose").onclick=function(){repClosedKey=curSurah+":"+selAyah;bar.classList.remove("on")};
  $("repMark").onclick=function(){S.reading={surah:curSurah,ayah:selAyah,mode:S.quranMode};save();renderRepeatBar();
   bar.querySelector("b").textContent="🔖 علامة متابعتك الآن: سورة "+SURAHS[curSurah-1].name+" — الآية "+selAyah};
  $("repNext").onclick=function(){var s=SURAHS[curSurah-1];
@@ -3123,6 +3138,6 @@ if(S.stickyNotify)updateSticky(false);
 })();
 </script>
 
-<script src="three.min.js?v=160" defer></script><script>window.__SHARED3D_BASE=(location.hostname&&location.hostname!=="localhost")?"../shared3d/":"shared3d/";</script><script src="../shared3d/pack.js?v=1" defer></script><script src="tasbeeh3d.js?v=2assets" defer></script></body>
+<script src="three.min.js?v=160" defer></script><script src="tasbeeh3d.js?v=1" defer></script></body>
 </html>
 
