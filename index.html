@@ -1646,10 +1646,10 @@ function readingPos(){
   const s=SURAHS.find(x=>x.name===r.surah);
   return s?{surah:s.n,ayah:r.ayah||1,page:r.page||null,mode:r.mode||null}:null;
 }
-let curSurah=1,selAyah=null,curPage=0,curPages=[],curPagesKey="",wantPage=null;
+let curSurah=1,selAyah=null,curPage=0,curPages=[],curPagesKey="",wantPage=null,wantAyah=null;
 function openSurah(n,ayah,page){
   curSurah=Math.min(114,Math.max(1,n));selAyah=ayah||null;tafsirOpen=false;
-  wantPage=(typeof page==="number"&&page>0)?page-1:null;
+  wantPage=(typeof page==="number"&&page>0)?page-1:null;wantAyah=ayah||null;
   curPagesKey="";show("surah");
   if(ayah&&S.quranMode==="ayahs")setTimeout(()=>{const el=document.getElementById("ayah-"+ayah);if(el)el.scrollIntoView({block:"center"});},60);
 }
@@ -1694,9 +1694,9 @@ function ensurePages(){
     curPages=paginateSurah(preparedSurahTexts(),cap,Math.floor(cap*0.68));
     curPagesKey=key;
     if(wantPage!==null)curPage=Math.min(curPages.length-1,Math.max(0,wantPage));
-    else if(selAyah)curPage=pageIndexForAyah(curPages,selAyah);
+    else if(wantAyah)curPage=pageIndexForAyah(curPages,wantAyah);
     else curPage=Math.min(curPage,curPages.length-1);
-    wantPage=null;
+    wantPage=null;wantAyah=null;
   }
   curPage=Math.min(curPages.length-1,Math.max(0,curPage));
   return curPages;
@@ -1767,7 +1767,7 @@ function renderSurah(){
 }
 function setQuranMode(mode){
   S.quranMode=mode;save();curPagesKey="";
-  if(mode==="pages"&&selAyah)wantPage=null;
+  if(mode==="pages"&&selAyah){wantPage=null;wantAyah=selAyah;}
   renderSurah();
   if(mode==="ayahs"&&selAyah)setTimeout(()=>{const el=document.getElementById("ayah-"+selAyah);if(el)el.scrollIntoView({block:"center"});},60);
 }
@@ -1805,7 +1805,7 @@ $("pageEdgePrev").onclick=()=>goPage(-1);
     if(S.quranMode!=="pages"||!$("v-surah").classList.contains("active"))return;
     clearTimeout(resizeT);resizeT=setTimeout(()=>{
       const first=(curPages[curPage]||[])[0];
-      if(first)selAyah=selAyah||first.ayah;
+      if(first)wantAyah=first.ayah;
       curPagesKey="";renderSurah();
     },180);
   });
@@ -3094,6 +3094,7 @@ function renderRepeatBar(){
   if(selAyah<s.ayahs)openSurah(curSurah,selAyah+1);else if(curSurah<114)openSurah(curSurah+1,1);
   setTimeout(renderRepeatBar,120)};
 }
+window.__repOpen=function(){repClosedKey="";renderRepeatBar();};
 setInterval(renderRepeatBar,900);
 document.addEventListener("click",function(){setTimeout(renderRepeatBar,150)});
 /* ===== تحسين أذان داخل التطبيق: بانر + إيقاف + تقدم + إبقاء شاشة ===== */
@@ -3135,6 +3136,131 @@ stopAdhan=function(){_stopAdhan();adhanBanner(false)};
 /* بدء الطبقة فوق الحالة الحالية دون مساس بالحفظ */
 injectSettings();renderTodaySummary();renderRepeatBar();
 if(S.stickyNotify)updateSticky(false);
+})();
+</script>
+
+<!-- mushaf-clarity-2026-12-31: قلب الصفحات والتفسير بوضوح -->
+<style>
+.page-edge{top:50%;bottom:auto;transform:translateY(-50%);width:34px;min-height:118px;padding:10px 2px;z-index:4;
+ background:linear-gradient(180deg,#d9a45c,#b97e35);color:#241703;font-size:13px;font-weight:900;line-height:1.5;
+ writing-mode:vertical-rl;box-shadow:0 6px 18px #0007;opacity:.96}
+.page-edge.prev{right:0;border-radius:14px 0 0 14px}
+.page-edge.next{left:0;border-radius:0 14px 14px 0}
+.page-edge:active{filter:brightness(1.18)}
+.page-frame{padding-inline:46px;touch-action:pan-y}
+.page-nav .ghost,.page-nav .btn{min-height:54px;font-size:15px;font-weight:900;white-space:nowrap;padding:10px 6px}
+.page-actions{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-bottom:2px}
+.page-actions .ghost,.page-actions .btn{min-height:48px;font-size:14px;font-weight:800;flex:none;white-space:nowrap}
+#ayahRepeatBar{flex-wrap:nowrap;overflow-x:auto;max-height:none;padding:8px}
+#ayahRepeatBar b{flex:none;min-width:0;font-size:13.5px;white-space:nowrap}
+#ayahRepeatBar .chip{width:44px;height:44px}
+#ayahRepeatBar .ghost,#ayahRepeatBar .btn{flex:none;white-space:nowrap;min-height:44px}
+body.mushaf-open #ayahRepeatBar{bottom:calc(146px + env(safe-area-inset-bottom))}
+#pageSelInfo{font-size:13.5px;font-weight:700;color:var(--gold2,#e8c07a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mushafHint{position:fixed;inset:0;z-index:120;background:rgba(2,18,14,.72);display:flex;align-items:center;justify-content:center;padding:18px}
+#mushafHint[hidden]{display:none}
+#mushafHint .mh-card{max-width:430px;width:100%;max-height:88dvh;overflow-y:auto;background:var(--card,#0e2a20);border:1.8px solid #c98a4b;border-radius:22px;padding:18px;box-shadow:0 22px 55px #000c}
+#mushafHint h3{margin:0 0 6px;font-size:21px;color:var(--gold2,#e8c07a)}
+#mushafHint .mh-row{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid rgba(201,138,75,.25);line-height:1.9;font-size:15.5px}
+#mushafHint .mh-ico{font-size:24px;flex:none;width:36px;text-align:center}
+#mushafHint .mh-row b{color:var(--gold2,#e8c07a)}
+#mushafHint .mh-go{width:100%;margin-top:14px;min-height:54px;font-size:17px;font-weight:900;position:sticky;bottom:0}
+@media (max-width:480px){.page-top-title span{display:none}.page-top-title b{font-size:16.5px}}
+@media (max-height:500px){.page-edge{min-height:88px}.page-nav .ghost,.page-nav .btn{min-height:48px}
+body.mushaf-open #ayahRepeatBar{bottom:calc(138px + env(safe-area-inset-bottom))}
+#mushafHint{padding:10px}#mushafHint .mh-card{padding:12px 16px;max-height:94dvh}
+#mushafHint h3{font-size:18px;margin-bottom:2px}
+#mushafHint .mh-row{padding:6px 0;font-size:14px;line-height:1.7}
+#mushafHint .mh-ico{font-size:20px}
+#mushafHint .mh-go{min-height:48px;margin-top:8px}
+.page-reader{padding-top:5px;padding-bottom:5px}
+.page-top{min-height:40px}.page-top .ghost{min-height:40px;padding:6px 10px}
+.page-frame{margin-top:4px;padding-top:8px;padding-bottom:6px}
+.page-bottom{padding-top:4px}
+.page-nav .ghost,.page-nav .btn{min-height:44px}
+.page-actions{margin-top:4px}.page-actions .ghost,.page-actions .btn{min-height:40px}
+#pageMarkHere,#pageFavAyah{display:none}
+#pageSelInfo{display:none}.surah-cartouche{display:none}.page-bismillah{font-size:20px;margin:0}}
+</style>
+<script>
+(function(){
+"use strict";
+function el(id){return document.getElementById(id)}
+/* حواف ظاهرة مكتوب عليها */
+var pv=el("pageEdgePrev"),nx=el("pageEdgeNext");
+if(pv)pv.textContent="→ الصفحة السابقة";
+if(nx)nx.textContent="الصفحة التالية ←";
+/* أزرار تفسير وتكرار صريحة */
+var pt=el("pageTafsirBtn");
+if(pt){pt.className="btn";pt.textContent="📚 تفسير الآية"}
+var actions=document.querySelector(".page-actions");
+if(actions&&!el("pageRepeatBtn")){
+ var rb=document.createElement("button");rb.className="ghost";rb.id="pageRepeatBtn";rb.textContent="🔁 تكرار الآية";
+ rb.onclick=function(){
+  if(!selAyah){var f=(curPages[curPage]||[])[0];if(f)selAyah=f.ayah;}
+  if(!selAyah){alert("دوس على آية أولًا، وبعدين دوس «تكرار الآية».");return;}
+  tafsirOpen=false;renderTafsirBox();
+  if(window.__repOpen)window.__repOpen();
+ };
+ actions.appendChild(rb);
+}
+var tb=el("tafsirBtn");
+if(tb)tb.textContent="📚 تفسير الآية";
+/* سطر إرشاد دائم تحت الصفحة */
+if(typeof updateSelUI==="function"){
+ var _upd=updateSelUI;
+ updateSelUI=function(){_upd();
+  var info=el("pageSelInfo");
+  if(info&&!selAyah)info.textContent="👆 دوس آية للتفسير • اسحب يمين للتالية وشمال للسابقة";
+  else if(info&&selAyah)info.textContent="آية "+selAyah+" محددة: «تفسير» أو «تكرار» تحت • اسحب للتقليب";
+ };
+}
+/* بطاقة شرح أول مرة + زر ؟ لإعادتها */
+function showHint(){
+ var h=el("mushafHint");
+ if(!h){
+  h=document.createElement("div");h.id="mushafHint";h.setAttribute("role","dialog");h.setAttribute("aria-label","طريقة استخدام المصحف");
+  h.innerHTML='<div class="mh-card"><h3>📖 إزاي تقرأ وتفسّر؟</h3>'
+   +'<div class="mh-row"><span class="mh-ico">👆</span><span><b>دوس على أي آية</b> — هيفتح تفسيرها تحت، وتختار كتاب التفسير من فوق اللوحة. اقفل بـ«إغلاق ✕» أو دوس برّه اللوحة.</span></div>'
+   +'<div class="mh-row"><span class="mh-ico">👈👉</span><span><b>قلب الصفحات:</b> اسحب <b>يمين</b> للصفحة التالية واسحب <b>شمال</b> للسابقة — أو دوس زراري «الصفحة التالية / السابقة» تحت، أو الشريط الدهبي على حافة الصفحة.</span></div>'
+   +'<div class="mh-row"><span class="mh-ico">🔁</span><span><b>تكرار آية للحفظ:</b> حدّد الآية وبعدين دوس «🔁 تكرار الآية» تحت، وعدّ كل مرة بـ«كررتها +١».</span></div>'
+   +'<div class="mh-row"><span class="mh-ico">🔖</span><span><b>علامة متابعة:</b> دوسها عند موضعك، وهتلاقي «أكمل من هنا» في الرئيسية والمصحف.</span></div>'
+   +'<button class="btn mh-go" id="mushafHintGo">فهمت، ابدأ القراءة ✓</button></div>';
+  document.body.appendChild(h);
+  el("mushafHintGo").onclick=function(){h.hidden=true;try{S.mushafHintSeen=1;save();}catch(e){}};
+  h.addEventListener("click",function(e){if(e.target===h)el("mushafHintGo").click();});
+ }
+ h.hidden=false;
+}
+window.showMushafHint=showHint;
+var top=document.querySelector(".page-top");
+if(top&&!el("pageHelpBtn")){
+ var hb=document.createElement("button");hb.className="ghost";hb.id="pageHelpBtn";hb.textContent="؟";hb.style.fontSize="20px";hb.style.fontWeight="900";hb.style.minWidth="44px";
+ hb.setAttribute("aria-label","شرح قلب الصفحات والتفسير");hb.onclick=showHint;top.appendChild(hb);
+}
+var ayahRow=document.querySelector("#ayahReader .row");
+if(ayahRow&&!el("ayahHelpBtn")){
+ var ab=document.createElement("button");ab.className="ghost";ab.id="ayahHelpBtn";ab.textContent="؟ شرح القراءة والتفسير";
+ ab.onclick=showHint;ayahRow.appendChild(ab);
+}
+/* شريط التكرار فوق أزرار القلب دائمًا، لا يغطيها */
+setInterval(function(){
+ var bar=el("ayahRepeatBar"),bot=document.querySelector(".page-bottom");
+ if(bar&&bot&&document.body.classList.contains("mushaf-open"))
+  bar.style.bottom=(bot.getBoundingClientRect().height+16)+"px";
+ else if(bar)bar.style.bottom="";
+},700);
+/* أول دخول للمصحف: اعرض الشرح مرة واحدة */
+if(typeof renderSurah==="function"){
+ var _rs=renderSurah;
+ renderSurah=function(){_rs();
+  try{
+   if(!S.mushafHintSeen&&el("v-surah")&&el("v-surah").classList.contains("active")){
+    var h=el("mushafHint");if(!h||h.hidden)showHint();
+   }
+  }catch(e){}
+ };
+}
 })();
 </script>
 
